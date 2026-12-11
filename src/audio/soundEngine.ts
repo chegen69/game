@@ -10,16 +10,6 @@ export interface AudioSettings {
 
 export const SEAMLESS_PLAYLIST_SRC = '/assets/aamoza_bg_playlist.mp3';
 
-export const BACKGROUND_MUSIC_TRACKS: readonly string[] = [
-  '/assets/aistudio/___________1__5f642b47.mp3',
-  '/assets/aistudio/___________2__30e882c3.mp3',
-  '/assets/aistudio/___________3__b2eb271e.mp3',
-  '/assets/aistudio/__________c085ae63.mp3',
-];
-
-// Exact segment durations (seconds) of the 4 seamlessly concatenated tracks
-const TRACK_SEGMENT_DURATIONS = [216.29, 203.5, 203.02, 204.89] as const;
-
 const DEFAULT_SETTINGS: AudioSettings = {
   musicEnabled: true,
   musicVolume: 0.38,
@@ -123,41 +113,6 @@ class AamozaAudioEngine {
 
   public getSettings(): AudioSettings {
     return { ...this.settings };
-  }
-
-  public getPlaylistState(): {
-    tracks: readonly string[];
-    playlistSrc: string;
-    currentTrackIndex: number;
-    currentTrackSrc: string;
-    isPlaying: boolean;
-    loop: boolean;
-    currentTime: number;
-    duration: number;
-  } {
-    const audio = this.musicEl;
-    const t = audio?.currentTime ?? 0;
-    let accum = 0;
-    let segIdx = 0;
-    for (let i = 0; i < TRACK_SEGMENT_DURATIONS.length; i++) {
-      accum += TRACK_SEGMENT_DURATIONS[i];
-      if (t < accum) {
-        segIdx = i;
-        break;
-      }
-      segIdx = i;
-    }
-
-    return {
-      tracks: BACKGROUND_MUSIC_TRACKS,
-      playlistSrc: SEAMLESS_PLAYLIST_SRC,
-      currentTrackIndex: segIdx,
-      currentTrackSrc: BACKGROUND_MUSIC_TRACKS[segIdx],
-      isPlaying: Boolean(audio && !audio.paused),
-      loop: Boolean(audio?.loop),
-      currentTime: t,
-      duration: Number.isFinite(audio?.duration) ? audio!.duration : 0,
-    };
   }
 
   public updateSettings(partial: Partial<AudioSettings>): AudioSettings {

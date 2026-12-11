@@ -3,17 +3,23 @@ package ir.aamoza.wordgame
 import android.app.Application
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import ir.aamoza.wordgame.audio.AamozaSoundEngine
 import ir.aamoza.wordgame.data.local.AamozaDatabase
 import ir.aamoza.wordgame.data.local.AudioPreferencesStore
 import ir.aamoza.wordgame.data.repository.PlayerGameRepository
 import ir.aamoza.wordgame.data.repository.PurchaseRepository
 import ir.aamoza.wordgame.data.repository.RewardedAdRepository
+import ir.aamoza.wordgame.data.repository.TapsellRuntime
 import ir.aamoza.wordgame.domain.engine.LevelRepository
 import ir.aamoza.wordgame.security.AndroidKeystoreHmacProvider
 import ir.aamoza.wordgame.security.HmacIntegrityGuard
 import ir.aamoza.wordgame.security.SessionManager
 import ir.aamoza.wordgame.security.TrustedClockGuard
+import ir.tapsell.plus.TapsellPlus
+import ir.tapsell.plus.TapsellPlusInitListener
+import ir.tapsell.plus.model.AdNetworkError
+import ir.tapsell.plus.model.AdNetworks
 
 class AppContainer(app: Application) {
     val database: AamozaDatabase = AamozaDatabase.getInstance(app)
@@ -65,7 +71,21 @@ class AamozaApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-        // Note: When integrating Adivery SDK later, call:
-        // Adivery.configure(this, "YOUR_ADIVERY_APP_ID")
+        TapsellRuntime.markInitialized(false)
+        TapsellPlus.initialize(
+            this,
+            BuildConfig.TAPSELL_APP_KEY,
+            object : TapsellPlusInitListener {
+                override fun onInitializeSuccess(adNetworks: AdNetworks) {
+                    TapsellRuntime.markInitialized(true)
+                    Log.i("AamozaTapsell", "Tapsell Plus initialized")
+                }
+
+                override fun onInitializeFailed(adNetwork: AdNetworks, error: AdNetworkError) {
+                    TapsellRuntime.markInitialized(false)
+                    Log.e("AamozaTapsell", "Tapsell initialization failed: ${error.errorMessage}")
+                }
+            }
+        )
     }
 }

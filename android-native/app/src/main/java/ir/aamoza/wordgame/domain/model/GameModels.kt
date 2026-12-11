@@ -55,9 +55,9 @@ data class WordMeaningInfo(
 )
 
 enum class HintType(val cost: Int) {
-    LETTER(10),
-    SHUFFLE(15),
-    WORD(30),
+    LETTER(25),
+    SHUFFLE(30),
+    WORD(60),
 }
 
 enum class StorePackId(
@@ -132,13 +132,14 @@ data class ActivePuzzleProgress(
 )
 
 object GameEconomyConstants {
-    const val TOTAL_LEVELS = 2500
+    const val TOTAL_LEVELS = 5000
     const val INITIAL_COINS = 120
     const val REPLAY_LEVEL_COINS = 10
+    const val LEVEL_CLEAR_COINS = 10
     const val DAILY_CHALLENGE_COINS = 65
     const val BONUS_WORD_COINS = 3
     const val MAX_BONUS_WORDS_PER_LEVEL = 15
-    const val DEFAULT_REWARDED_AD_COINS = 25
+    const val DEFAULT_REWARDED_AD_COINS = 15
     const val DEFAULT_DAILY_AD_LIMIT = 10
     val WEEKLY_REWARDS = listOf(30, 45, 60, 80, 100, 130, 250)
 }

@@ -29,20 +29,20 @@ export function AnswerBoard({
     if (layout.mode === 'rows') {
       const maxLen = Math.max(...answers.map((a) => splitPersianLetters(a).length), 3);
       return answers.length >= 6 || maxLen >= 6
-        ? 'w-7 h-7 sm:w-8 sm:h-8 text-sm sm:text-base rounded-lg'
-        : 'w-9 h-9 sm:w-10 sm:h-10 text-lg sm:text-xl rounded-xl';
+        ? 'w-7 h-7 sm:w-8 sm:h-8 text-base sm:text-lg rounded-lg'
+        : 'w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl rounded-xl';
     }
     const maxDim = Math.max(layout.cols, layout.rows);
     if (layout.rows >= 7 || layout.cols >= 9 || maxDim >= 9) {
-      return 'w-6 h-6 sm:w-7 sm:h-7 text-xs sm:text-sm rounded-md';
+      return 'w-6 h-6 sm:w-7 sm:h-7 text-sm sm:text-base rounded-md';
     }
     if (layout.rows >= 5 || layout.cols >= 7) {
-      return 'w-7 h-7 sm:w-8 sm:h-8 text-sm sm:text-base rounded-lg';
+      return 'w-7 h-7 sm:w-8 sm:h-8 text-base sm:text-lg rounded-lg';
     }
     if (layout.rows >= 4 || layout.cols >= 5) {
-      return 'w-8 h-8 sm:w-9 sm:h-9 text-base sm:text-lg rounded-xl';
+      return 'w-8 h-8 sm:w-9 sm:h-9 text-lg sm:text-xl rounded-xl';
     }
-    return 'w-9 h-9 sm:w-10 sm:h-10 text-lg sm:text-xl rounded-xl';
+    return 'w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl rounded-xl';
   }, [layout, answers]);
 
   const renderTile = (
@@ -58,9 +58,9 @@ export function AnswerBoard({
       isJustFound ? 'animate-aamoza-pop' : ''
     } ${
       isSolved
-        ? 'bg-gradient-to-b from-[#FFFDF5] to-[#F4E3BC] text-[#0B1E3D] border-[#F59E0B] shadow-[0_2px_0_#92400E]'
+        ? 'bg-gradient-to-b from-[#FFFBEA] to-[#F4E3BC] text-[#1A1206] border-[#F59E0B] shadow-[0_2px_0_#92400E]'
         : isHintRevealed
-        ? 'bg-[#FDE68A]/90 text-[#78350F] border-[#F59E0B] shadow-inner'
+        ? 'bg-[#FBE29A]/90 text-[#4E2600] border-[#F59E0B] shadow-inner'
         : 'bg-[#07162E]/90 text-transparent border-[#0FA3B1]/55 shadow-inner'
     }`;
 

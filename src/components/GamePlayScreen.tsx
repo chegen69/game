@@ -493,7 +493,7 @@ export function GamePlayScreen({
             <Lightbulb className="w-4 h-4 text-[#FBBF24] shrink-0" />
             <div className="flex flex-col items-start leading-tight">
               <span className="text-xs font-extrabold whitespace-nowrap">یک حرف</span>
-              <span className="text-[10px] text-[#FDE047] tabular-nums">۱۰ سکه</span>
+              <span className="text-[10px] text-[#FDE047] tabular-nums">۲۵ سکه</span>
             </div>
           </button>
 
@@ -506,7 +506,7 @@ export function GamePlayScreen({
             <Shuffle className="w-4 h-4 text-[#5EEAD4] shrink-0" />
             <div className="flex flex-col items-start leading-tight">
               <span className="text-xs font-extrabold whitespace-nowrap">چیدمان</span>
-              <span className="text-[10px] text-[#99F6E4] tabular-nums">۱۵ سکه</span>
+              <span className="text-[10px] text-[#99F6E4] tabular-nums">۳۰ سکه</span>
             </div>
           </button>
 
@@ -519,7 +519,7 @@ export function GamePlayScreen({
             <Wand2 className="w-4 h-4 text-[#FBBF24] shrink-0" />
             <div className="flex flex-col items-start leading-tight">
               <span className="text-xs font-extrabold whitespace-nowrap">یک کلمه</span>
-              <span className="text-[10px] text-[#FDE047] tabular-nums">۳۰ سکه</span>
+              <span className="text-[10px] text-[#FDE047] tabular-nums">۶۰ سکه</span>
             </div>
           </button>
         </div>

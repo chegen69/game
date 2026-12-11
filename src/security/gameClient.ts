@@ -44,9 +44,9 @@ const DEFAULT_SNAPSHOT: PlayerSnapshot = {
 };
 
 const HINT_COSTS: Record<'letter' | 'word' | 'shuffle', number> = {
-  letter: 10,
-  shuffle: 15,
-  word: 30,
+  letter: 25,
+  shuffle: 30,
+  word: 60,
 };
 
 const WEEKLY_REWARDS = [30, 45, 60, 80, 100, 130, 250];

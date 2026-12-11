@@ -1,15 +1,17 @@
-name: Android Native Debug APK Build
+name: Android Native Debug & Release Build
 
 on:
   push:
     branches:
       - native-migration
       - main
+      - release/aamoza-myket-v1
     paths:
       - "android-native/**"
       - ".github/workflows/android-build.yml"
   pull_request:
     branches:
+      - main
       - native-migration
   workflow_dispatch:
 
@@ -17,8 +19,8 @@ permissions:
   contents: read
 
 jobs:
-  build-debug-apk:
-    name: Build & Test Aamoza Native Android (Debug)
+  build-android:
+    name: Test & Build Aamoza Native Android
     runs-on: ubuntu-latest
 
     defaults:
@@ -35,8 +37,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK (API 35 & Build Tools 35.0.0)
-        uses: android-actions/setup-android@v3
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
 
       - name: Install Android SDK Platform 35 and Build Tools 35.0.0
         working-directory: .
@@ -49,7 +53,7 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Configure Gradle Wrapper & Verify Dependencies (Sync)
+      - name: Configure Gradle Wrapper & Verify Dependencies
         run: |
           gradle --no-daemon wrapper --gradle-version 8.9
           chmod +x gradlew
@@ -59,25 +63,50 @@ jobs:
       - name: Run Kotlin Unit Tests
         run: ./gradlew --no-daemon testDebugUnitTest --stacktrace
 
-      - name: Build Debug APK (assembleDebug)
+      - name: Build Debug APK
         run: ./gradlew --no-daemon assembleDebug --stacktrace
 
-      - name: Verify Debug APK Output
+      - name: Verify Debug APK
         working-directory: .
         run: |
           APK_PATH="android-native/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK_PATH"
+          ls -lh "$APK_PATH"
+          sha256sum "$APK_PATH"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+          "$AAPT" dump badging "$APK_PATH" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
+          "$AAPT" dump badging "$APK_PATH" | grep -Fq "package: name='ir.aamoza.wordgame'"
+
+      - name: Build Release APK (unsigned until release keystore is configured)
+        run: ./gradlew --no-daemon assembleRelease --stacktrace
+
+      - name: Verify Release APK
+        working-directory: .
+        run: |
+          APK_PATH="android-native/app/build/outputs/apk/release/app-release-unsigned.apk"
           if [ ! -s "$APK_PATH" ]; then
-            echo "ERROR: Expected APK was not generated at $APK_PATH"
+            echo "ERROR: Expected unsigned release APK was not generated at $APK_PATH"
+            find android-native/app/build/outputs/apk -maxdepth 3 -type f -print || true
             exit 1
           fi
           ls -lh "$APK_PATH"
           sha256sum "$APK_PATH"
 
-      - name: Upload Debug APK Artifact
+      - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: aamoza-native-debug-apk
           path: android-native/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Unsigned Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: aamoza-native-release-unsigned-apk
+          path: android-native/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 30
 

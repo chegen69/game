@@ -53,7 +53,7 @@ fs.writeFileSync(
   'utf8'
 );
 
-// 3. Export all 2,500 verified levels + 5 chapters cleanly
+// 3. Export all 5,000 verified levels + 5 chapters cleanly
 const exportedLevels = [];
 for (let id = 1; id <= TOTAL_LEVELS; id++) {
   const lvl = getLevel(id);
@@ -77,7 +77,7 @@ const levelsPayload = {
   levels: exportedLevels,
 };
 fs.writeFileSync(
-  path.join(ASSETS_DIR, 'levels_2500.json'),
+  path.join(ASSETS_DIR, 'levels_5000.json'),
   JSON.stringify(levelsPayload),
   'utf8'
 );

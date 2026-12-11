@@ -166,6 +166,9 @@ class MainActivity : ComponentActivity() {
                             state.victorySummary?.let { summary ->
                                 VictoryModal(
                                     summary = summary,
+                                    adGatewayLabel = state.adGatewayInfo.second,
+                                    statusMessage = state.modalMessage,
+                                    onWatchRewardedAd = { act -> viewModel.watchRewardedAd(act) },
                                     onNextLevel = {
                                         if (summary.isDaily) {
                                             viewModel.goHome()

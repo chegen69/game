@@ -477,7 +477,7 @@ export function ShopModal({
                 <span>ویدیوی جایزه‌دار (اختیاری)</span>
               </div>
               <p className="text-xs text-[#CBD5E1] mt-0.5 tabular-nums">
-                +۲۵ سکه رایگان · باقیمانده امروز: {toPersianDigits(snapshot.adsRemainingToday)}
+                +۱۵ سکه رایگان · باقیمانده امروز: {toPersianDigits(snapshot.adsRemainingToday)}
               </p>
             </div>
             <button
@@ -503,7 +503,7 @@ export function ShopModal({
                 onClick={handleClaimAd}
                 className="w-full h-10 rounded-xl bg-[#F59E0B] text-[#0B1E3D] font-black text-xs disabled:opacity-45"
               >
-                دریافت ۲۵ سکه
+                دریافت ۱۵ سکه
               </button>
             </div>
           )}

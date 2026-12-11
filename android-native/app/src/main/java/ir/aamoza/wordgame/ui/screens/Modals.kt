@@ -153,9 +153,14 @@ private fun ModalHeader(
 @Composable
 fun VictoryModal(
     summary: VictorySummary,
+    adGatewayLabel: String,
+    statusMessage: String?,
+    onWatchRewardedAd: (Activity?) -> Unit,
     onNextLevel: () -> Unit,
     onBackHome: () -> Unit,
 ) {
+    val activity = LocalContext.current.findActivity()
+
     ModalFrame(onDismiss = {}) {
         Row(
             horizontalArrangement = Arrangement.Center,
@@ -321,6 +326,59 @@ fun VictoryModal(
             ) {
                 Text("بازگشت به خانه", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = SlateText)
             }
+        }
+
+        if (!summary.isDaily && !isFinalLevel) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(DeepNavy.copy(alpha = 0.88f))
+                    .border(1.dp, Color(0xFF2DD4BF).copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.Videocam, contentDescription = null, tint = MintCyan, modifier = Modifier.size(15.dp))
+                        Text(
+                            "ویدیوی جایزه‌دار",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MintCyan,
+                        )
+                    }
+                    Text(
+                        text = "+${PersianText.toPersianDigits(GameEconomyConstants.DEFAULT_REWARDED_AD_COINS)} سکه رایگان${if (adGatewayLabel.isNotBlank()) " · $adGatewayLabel" else ""}",
+                        fontSize = 10.sp,
+                        color = SlateText,
+                    )
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF16A34A))
+                        .clickable { onWatchRewardedAd(activity) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    Text("تماشا", fontSize = 12.sp, fontWeight = FontWeight.Black, color = Color.White)
+                }
+            }
+        }
+
+        if (statusMessage != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = statusMessage,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MintCyan,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -615,7 +673,7 @@ fun ShopModal(
                         Text("ویدیوی جایزه‌دار (اختیاری)", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = MintCyan)
                     }
                     Text(
-                        text = "+۲۵ سکه رایگان · باقیمانده امروز: ${PersianText.toPersianDigits(snapshot.adsRemainingToday)}",
+                        text = "+${PersianText.toPersianDigits(GameEconomyConstants.DEFAULT_REWARDED_AD_COINS)} سکه رایگان · باقیمانده امروز: ${PersianText.toPersianDigits(snapshot.adsRemainingToday)}",
                         fontSize = 11.sp,
                         color = SlateText,
                     )

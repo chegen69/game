@@ -17,21 +17,33 @@ android {
         versionCode = 1
         versionName = "2.0.0-native"
 
+        buildConfigField("String", "TAPSELL_APP_KEY", "\"bhcnietoggiogcmdtfbinleflqjmfmaksmjqnpntkekmrqtkgejrtjbtlmkdtgtlamqikf\"")
+        buildConfigField("String", "TAPSELL_REWARDED_ZONE_ID", "\"6b1bde4eda8c833898316d03\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
     }
 
+    signingConfigs {
+        // Include legacy JAR/v1 signing as well as APK Signature Scheme v2.
+        // This improves compatibility with OEM package installers on older Android builds.
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+        }
+    }
+
     buildTypes {
         debug {
-            // Preview checkout allowed strictly in debug builds; disabled completely in release
+            signingConfig = signingConfigs.getByName("debug")
             buildConfigField("boolean", "ALLOW_PREVIEW_PURCHASE", "true")
             buildConfigField("String", "STORE_FLAVOR", "\"debug\"")
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
+            isShrinkResources = false
             buildConfigField("boolean", "ALLOW_PREVIEW_PURCHASE", "false")
             buildConfigField("String", "STORE_FLAVOR", "\"bazaar\"")
             proguardFiles(
@@ -80,6 +92,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+
+    implementation("ir.tapsell.plus:tapsell-plus-sdk-android:2.2.4")
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

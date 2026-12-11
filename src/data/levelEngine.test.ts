@@ -30,15 +30,15 @@ test('canFormWord respects exact letter multiset counts', () => {
   assert.equal(canFormWord('کتاب', ['ك', 'ت', 'ا', 'ب']), true);
 });
 
-test('all 2500 levels generate rapidly with valid Persian dictionary words only', () => {
+test('all 5000 levels generate rapidly with valid Persian dictionary words only', () => {
   const start = Date.now();
-  assert.equal(TOTAL_LEVELS, 2500);
+  assert.equal(TOTAL_LEVELS, 5000);
 
   for (let id = 1; id <= TOTAL_LEVELS; id++) {
     const lvl = getLevel(id);
     assert.equal(lvl.id, id);
-    assert.ok(lvl.answers.length >= 2, `Level ${id} must have at least 2 answers`);
-    assert.ok(lvl.letters.length >= 3 && lvl.letters.length <= 7, `Level ${id} wheel size valid`);
+    assert.ok(lvl.answers.length >= 3, `Level ${id} must have at least 3 answers`);
+    assert.ok(lvl.letters.length >= 5 && lvl.letters.length <= 8, `Level ${id} wheel size valid`);
 
     for (let i = 0; i < lvl.answers.length; i++) {
       const ans = lvl.answers[i];
@@ -63,11 +63,11 @@ test('all 2500 levels generate rapidly with valid Persian dictionary words only'
   }
 
   const elapsedMs = Date.now() - start;
-  assert.ok(elapsedMs < 3500, `Generating & checking 2500 levels took ${elapsedMs}ms`);
+  assert.ok(elapsedMs < 8000, `Generating & checking 5000 levels took ${elapsedMs}ms`);
 });
 
-test('all 2500 levels contain only 3+ letter everyday answers, exclude rejected words, and never repeat back-to-back', () => {
-  const BANNED = ['مست', 'نار', 'آه', 'اه', 'ید', 'مد', 'کیر', 'لخت', 'شراب', 'قمار', 'خمار', 'گور', 'حامل', 'شار'];
+test('all 5000 levels contain only 4+ letter everyday answers, exclude rejected words, and never repeat back-to-back', () => {
+  const BANNED = ['مست', 'نار', 'آه', 'اه', 'ید', 'مد', 'کیر', 'لخت', 'شراب', 'قمار', 'خمار', 'گور', 'حامل', 'شار', 'فام', 'خند', 'وان', 'کان', 'بان', 'تام', 'راد', 'یوز', 'بحر', 'عرش', 'موزه', 'هتل', 'ماشین', 'کیک', 'بودا', 'سام', 'زدن', 'کرد'];
   for (const w of BANNED) {
     assert.equal(PERSIAN_WORD_SET.has(normalizePersian(w)), false, `Banned word "${w}" must not exist in lexicon`);
   }
@@ -77,7 +77,7 @@ test('all 2500 levels contain only 3+ letter everyday answers, exclude rejected 
     const lvl = getLevel(id);
     const curAnswers = new Set<string>();
     for (let i = 0; i < lvl.answers.length; i++) {
-      assert.ok(lvl.answerLengths[i] >= 3, `Level ${id} answer "${lvl.answers[i]}" must be at least 3 letters`);
+      assert.ok(lvl.answerLengths[i] >= 4, `Level ${id} answer "${lvl.answers[i]}" must be at least 4 letters`);
       const norm = normalizePersian(lvl.answers[i]);
       assert.equal(prevAnswers.has(norm), false, `Level ${id} repeated "${lvl.answers[i]}" right after Level ${id - 1}`);
       curAnswers.add(norm);
@@ -86,21 +86,23 @@ test('all 2500 levels contain only 3+ letter everyday answers, exclude rejected 
   }
 });
 
-test('first 65 levels are curated and difficulty progresses cleanly to Level 2000', () => {
-  for (let id = 1; id <= 65; id++) {
-    const lvl = getLevel(id);
-    assert.equal(lvl.source, 'curated', `Level ${id} should be curated`);
+test('curated opening levels are 4+ letter answers and difficulty progresses cleanly to Level 4500', () => {
+  let curatedCount = 0;
+  for (let id = 1; id <= 40; id++) {
+    if (getLevel(id).source === 'curated') curatedCount++;
   }
+  assert.ok(curatedCount >= 20, `Expected >= 20 curated opening levels, got ${curatedCount}`);
 
   const l1 = getLevel(1);
   const l500 = getLevel(500);
-  const l2000 = getLevel(2000);
+  const l4500 = getLevel(4500);
 
   assert.equal(l1.difficulty, 'خیلی ساده');
-  assert.ok(l1.letters.length <= 4);
+  assert.ok(l1.letters.length >= 5, 'Opening wheel must be at least 5 letters');
+  assert.ok(l1.answers.every((a) => [...a].length >= 4), 'Opening answers must be 4+ letters');
   assert.ok(l500.answers.length >= l1.answers.length);
-  assert.ok(l2000.letters.length >= 5);
-  assert.equal(l2000.difficulty, 'استادانه');
+  assert.ok(l4500.letters.length >= 7);
+  assert.equal(l4500.difficulty, 'استادانه');
 });
 
 test('evaluateSwipedWord distinguishes required answers, bonus words, duplicates, and invalid words', () => {
@@ -132,21 +134,21 @@ test('daily challenge and external level pack registration work deterministicall
     packId: 'test-pack',
     levels: [
       {
-        id: 2499,
+        id: 4999,
         chapterId: 5,
-        letters: ['ب', 'ه', 'ا', 'ر'],
-        answers: ['بهار', 'بار', 'ابر', 'کلمه_جعلی_نامعتبر'],
-        answerLengths: [4, 3, 3, 18],
-        bonusWords: ['راه'],
+        letters: ['ب', 'ه', 'ا', 'ر', 'ه'],
+        answers: ['بهار', 'بهره', 'کلمه_جعلی_نامعتبر'],
+        answerLengths: [4, 4, 18],
+        bonusWords: [],
         difficulty: 'استادانه',
-        difficultyScore: 2499,
-        rewardCoins: 45,
+        difficultyScore: 4999,
+        rewardCoins: 10,
         category: 'nature',
         source: 'pack',
       },
     ],
   });
   assert.equal(count, 1);
-  const loaded = getLevel(2499);
-  assert.deepEqual(loaded.answers, ['بهار', 'بار', 'ابر']);
+  const loaded = getLevel(4999);
+  assert.deepEqual(loaded.answers, ['بهار', 'بهره']);
 });
