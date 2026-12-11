@@ -26,8 +26,18 @@ android {
         }
     }
 
+    signingConfigs {
+        // Include legacy JAR/v1 signing as well as APK Signature Scheme v2.
+        // This improves compatibility with OEM package installers on older Android builds.
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+        }
+    }
+
     buildTypes {
         debug {
+            signingConfig = signingConfigs.getByName("debug")
             buildConfigField("boolean", "ALLOW_PREVIEW_PURCHASE", "true")
             buildConfigField("String", "STORE_FLAVOR", "\"debug\"")
         }
