@@ -106,7 +106,7 @@ export function VictoryModal({
           className="mb-4 p-3 rounded-2xl bg-[#07142B]/75 border border-[#F59E0B]/35 text-right"
         >
           <div className="text-[11px] font-extrabold text-[#5EEAD4] mb-0.5">
-            پند و سخن امروز · {proverb.source}
+            شعر و سخن بزرگان · {proverb.source}
           </div>
           <p className="text-xs font-black text-[#FEF08A] leading-relaxed">«{proverb.text}»</p>
         </div>
@@ -307,7 +307,7 @@ export function DailyChallengeModal({
           className="mt-3 p-3.5 rounded-2xl bg-[#07142B]/80 border border-[#F59E0B]/40"
         >
           <div className="flex items-center justify-between text-[11px] font-bold text-[#5EEAD4] mb-1">
-            <span>پند و ضرب‌المثل امروز</span>
+            <span>شعر و سخن بزرگان امروز</span>
             <span className="text-[#FDE68A]">{proverb.source}</span>
           </div>
           <p className="text-xs font-black text-[#FEF08A] leading-relaxed">«{proverb.text}»</p>
