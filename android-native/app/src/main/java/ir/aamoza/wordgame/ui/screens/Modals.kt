@@ -270,7 +270,7 @@ fun VictoryModal(
                 .padding(12.dp),
         ) {
             Text(
-                text = "پند و سخن امروز · ${summary.proverb.source}",
+                text = "شعر و سخن بزرگان · ${summary.proverb.source}",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = MintCyan,
@@ -521,7 +521,7 @@ fun DailyChallengeModal(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("پند و ضرب‌المثل امروز", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MintCyan)
+                Text("شعر و سخن بزرگان امروز", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MintCyan)
                 Text(proverb.source, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WarmGoldText)
             }
             Spacer(modifier = Modifier.height(4.dp))
