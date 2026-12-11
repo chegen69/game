@@ -39,7 +39,7 @@ export interface LevelPackChunk {
   levels: LevelDefinition[];
 }
 
-export const TOTAL_LEVELS = 2500;
+export const TOTAL_LEVELS = 5000;
 
 export const CHAPTERS: ChapterDefinition[] = [
   {
@@ -48,7 +48,7 @@ export const CHAPTERS: ChapterDefinition[] = [
     subtitle: 'آغاز سفر با واژه‌های آشنا و شیرین فارسی',
     category: 'general',
     startLevel: 1,
-    endLevel: 100,
+    endLevel: 200,
     accentColor: '#0FA3B1',
   },
   {
@@ -56,8 +56,8 @@ export const CHAPTERS: ChapterDefinition[] = [
     title: 'باغ طبیعت',
     subtitle: 'گل‌ها، فصل‌ها، پرندگان و زیبایی‌های ایران',
     category: 'nature',
-    startLevel: 101,
-    endLevel: 350,
+    startLevel: 201,
+    endLevel: 1000,
     accentColor: '#16A34A',
   },
   {
@@ -65,8 +65,8 @@ export const CHAPTERS: ChapterDefinition[] = [
     title: 'شهرهای ایران',
     subtitle: 'سفر به دیارهای کهن و سرزمین‌های پرآوازه',
     category: 'cities',
-    startLevel: 351,
-    endLevel: 750,
+    startLevel: 1001,
+    endLevel: 2000,
     accentColor: '#0284C7',
   },
   {
@@ -74,8 +74,8 @@ export const CHAPTERS: ChapterDefinition[] = [
     title: 'گنجینه تاریخ',
     subtitle: 'ادبیات، فرهنگ، هنر و حکمت ایران‌زمین',
     category: 'history',
-    startLevel: 751,
-    endLevel: 1400,
+    startLevel: 2001,
+    endLevel: 3500,
     accentColor: '#D97706',
   },
   {
@@ -83,8 +83,8 @@ export const CHAPTERS: ChapterDefinition[] = [
     title: 'دنیای خوراکی‌ها',
     subtitle: 'میوه‌ها، ادویه‌ها و خوراک‌های اصیل ایرانی',
     category: 'food',
-    startLevel: 1401,
-    endLevel: 2500,
+    startLevel: 3501,
+    endLevel: 5000,
     accentColor: '#E11D48',
   },
 ];
@@ -163,77 +163,33 @@ interface CuratedSeed {
   category?: WordCategory;
 }
 
+// Handcrafted opening levels: verified 5-6 letter wheels whose answers are all >= 4 letters
+// Handcrafted opening levels: verified 5-6 letter wheels whose answers are all >= 4 letters
 const CURATED_SEEDS: CuratedSeed[] = [
-  // Levels 1-15: Gentle 3-4 letter introduction — zero overlap across levels
-  { letters: ['س', 'ر', 'د'], answers: ['سرد', 'درس'], category: 'general' },
-  { letters: ['ش', 'ی', 'ر'], answers: ['شیر', 'ریش'], category: 'nature' },
-  { letters: ['ب', 'ا', 'د', 'آ'], answers: ['باد', 'ادب', 'آباد'], category: 'general' },
-  { letters: ['ر', 'و', 'ز', 'م'], answers: ['روز', 'زور', 'موز'], category: 'food' },
-  { letters: ['ک', 'ت', 'ا', 'ب'], answers: ['کتاب', 'تاب', 'تاک'], category: 'general' },
-  { letters: ['پ', 'ر', 'د', 'ه'], answers: ['پرده', 'پدر', 'دره'], category: 'general' },
-  { letters: ['ب', 'ه', 'ا', 'ر'], answers: ['بهار', 'ابر', 'راه', 'بار'], category: 'nature' },
-  { letters: ['د', 'ر', 'ی', 'ا'], answers: ['دریا', 'دار', 'یار', 'یاد'], category: 'nature' },
-  { letters: ['آ', 'م', 'ا', 'ر'], answers: ['مار', 'رام', 'آرام', 'آمار'], category: 'general' },
-  { letters: ['م', 'ا', 'ه', 'ش'], answers: ['ماه', 'شام'], category: 'nature' },
-  { letters: ['س', 'ی', 'ب', 'آ'], answers: ['سیب', 'آسیب', 'آبی'], category: 'food' },
-  { letters: ['د', 'ا', 'ن', 'ه'], answers: ['دانه', 'نهاد', 'دهن'], category: 'nature' },
-  { letters: ['س', 'ف', 'ر', 'ش'], answers: ['سفر', 'فرش', 'شرف'], category: 'general' },
-  { letters: ['د', 'ر', 'خ', 'ت'], answers: ['درخت', 'دختر', 'خرد'], category: 'nature' },
-  { letters: ['گ', 'ل', 'ا', 'ب', 'س'], answers: ['گلاب', 'لباس', 'سال'], category: 'food' },
-
-  // Levels 16-35: Familiar everyday Persian themes & Iranian cities
-  { letters: ['ت', 'ه', 'ر', 'ا', 'ن'], answers: ['تهران', 'نهر', 'تار'], category: 'cities' },
-  { letters: ['ب', 'ا', 'ز', 'ا', 'ر'], answers: ['بازار', 'باز', 'راز'], category: 'general' },
-  { letters: ['ف', 'ر', 'ه', 'ن', 'گ'], answers: ['فرهنگ', 'رنگ'], category: 'history' },
-  { letters: ['پ', 'ا', 'ی', 'ی', 'ز'], answers: ['پاییز', 'پیاز', 'پای'], category: 'nature' },
-  { letters: ['س', 'ت', 'ا', 'ر', 'ه'], answers: ['ستاره', 'سرا'], category: 'nature' },
-  { letters: ['ک', 'ا', 'ش', 'ا', 'ن'], answers: ['کاشان', 'آشنا', 'نشان', 'شان'], category: 'cities' },
-  { letters: ['ش', 'ی', 'ر', 'ا', 'ز'], answers: ['شیراز', 'زیر', 'ریش'], category: 'cities' },
-  { letters: ['ج', 'ن', 'گ', 'ل', 'س'], answers: ['جنگل', 'جنگ', 'سنگ'], category: 'nature' },
-  { letters: ['ل', 'ب', 'خ', 'ن', 'د'], answers: ['لبخند', 'بلند', 'بند', 'خند'], category: 'general' },
-  { letters: ['چ', 'ش', 'م', 'ه', 'ر'], answers: ['چشمه', 'چشم', 'شهر', 'مهر'], category: 'nature' },
-  { letters: ['ا', 'ل', 'م', 'ا', 'س'], answers: ['الماس', 'سلام', 'سام'], category: 'general' },
-  { letters: ['ت', 'ب', 'ر', 'ی', 'ز'], answers: ['تبریز', 'تیز', 'تیر'], category: 'cities' },
-  { letters: ['م', 'ه', 'ت', 'ا', 'ب'], answers: ['مهتاب', 'بام', 'ماه'], category: 'nature' },
-  { letters: ['س', 'پ', 'ی', 'د', 'ا'], answers: ['سپید', 'پیدا', 'پاس'], category: 'general' },
-  { letters: ['د', 'ا', 'س', 'ت', 'ا', 'ن'], answers: ['داستان', 'داس', 'سند', 'استاد'], category: 'history' },
-  { letters: ['پ', 'ن', 'ج', 'ر', 'ه'], answers: ['پنجره', 'پنج', 'رنج'], category: 'general' },
-  { letters: ['ا', 'ص', 'ف', 'ه', 'ا', 'ن'], answers: ['اصفهان', 'صفا', 'پهن'], category: 'cities' },
-  { letters: ['خ', 'و', 'ر', 'ش', 'ی', 'د'], answers: ['خورشید', 'شور', 'دور'], category: 'nature' },
-  { letters: ['ز', 'ر', 'د', 'آ', 'ل', 'و'], answers: ['زردآلو', 'زرد', 'آلو', 'رود'], category: 'food' },
-  { letters: ['د', 'و', 'س', 'ت', 'ی'], answers: ['دوستی', 'دوست', 'سوت', 'توی'], category: 'general' },
-
-  // Levels 36-65: Rich 5-7 letter puzzles across nature, cuisine, culture & cities
-  { letters: ['د', 'م', 'ا', 'و', 'ن', 'د'], answers: ['دماوند', 'دما', 'دام', 'نمد'], category: 'cities' },
-  { letters: ['م', 'ه', 'ر', 'ب', 'ا', 'ن'], answers: ['مهربان', 'بهار', 'نرم', 'ابر'], category: 'general' },
-  { letters: ['پ', 'ی', 'ر', 'و', 'ز', 'ی'], answers: ['پیروزی', 'پیر', 'روی', 'زور'], category: 'general' },
-  { letters: ['آ', 'س', 'م', 'ا', 'ن'], answers: ['آسمان', 'امان', 'آسان'], category: 'nature' },
-  { letters: ['ک', 'ر', 'م', 'ا', 'ن'], answers: ['کرمان', 'کمان', 'کرم'], category: 'cities' },
-  { letters: ['پ', 'ر', 'و', 'ا', 'ز'], answers: ['پرواز', 'راز', 'روز'], category: 'general' },
-  { letters: ['گ', 'ل', 'د', 'ا', 'ن', 'ه'], answers: ['گلدان', 'لانه', 'دانه'], category: 'general' },
-  { letters: ['پ', 'س', 'ت', 'ه', 'ا'], answers: ['پسته', 'پست', 'هست'], category: 'food' },
-  { letters: ['ب', 'ا', 'د', 'ا', 'م'], answers: ['بادام', 'باد', 'بام', 'آدم'], category: 'food' },
-  { letters: ['آ', 'ز', 'ا', 'د', 'ی'], answers: ['آزادی', 'آزاد', 'یاد'], category: 'general' },
-  { letters: ['ف', 'ا', 'ن', 'و', 'س'], answers: ['فانوس', 'افسون'], category: 'general' },
-  { letters: ['ش', 'ک', 'و', 'ف', 'ه'], answers: ['شکوفه', 'کفش', 'کوه'], category: 'nature' },
-  { letters: ['گ', 'ل', 'س', 'ت', 'ا', 'ن'], answers: ['گلستان', 'تنگ', 'سنگ'], category: 'nature' },
-  { letters: ['س', 'ر', 'ب', 'ا', 'ز'], answers: ['سرباز', 'باز', 'سرا'], category: 'history' },
-  { letters: ['م', 'ی', 'د', 'ا', 'ن'], answers: ['میدان', 'میان', 'نام'], category: 'cities' },
-  { letters: ['آ', 'ف', 'ت', 'ا', 'ب', 'ن'], answers: ['آفتاب', 'بافت', 'تاب', 'ناب'], category: 'nature' },
-  { letters: ['پ', 'ر', 'س', 'ت', 'و'], answers: ['پرستو', 'تور', 'پست'], category: 'nature' },
-  { letters: ['د', 'ی', 'و', 'ا', 'ر'], answers: ['دیوار', 'دار', 'دیر', 'یار'], category: 'general' },
-  { letters: ['ک', 'ا', 'ر', 'و', 'ا', 'ن'], answers: ['کاروان', 'کار', 'وان', 'ران'], category: 'history' },
-  { letters: ['ز', 'م', 'س', 'ت', 'ا', 'ن'], answers: ['زمستان', 'زمان', 'سمت'], category: 'nature' },
-  { letters: ['ت', 'ا', 'ب', 'س', 'ت', 'ا', 'ن'], answers: ['تابستان', 'بست', 'ناب', 'سنت'], category: 'nature' },
-  { letters: ['ک', 'ه', 'ک', 'ش', 'ا', 'ن'], answers: ['کهکشان', 'شانه', 'کاه', 'شاه'], category: 'nature' },
-  { letters: ['ر', 'و', 'د', 'خ', 'ا', 'ن', 'ه'], answers: ['رودخانه', 'خانه', 'خدا', 'خوان', 'نور'], category: 'nature' },
-  { letters: ['ش', 'ا', 'ه', 'ن', 'ا', 'م', 'ه'], answers: ['شاهنامه', 'نامه', 'ماه', 'شام'], category: 'history' },
-  { letters: ['پ', 'ه', 'ل', 'و', 'ا', 'ن'], answers: ['پهلوان', 'نهال', 'هوا', 'لانه'], category: 'history' },
-  { letters: ['خ', 'ر', 'ا', 'س', 'ا', 'ن'], answers: ['خراسان', 'خار', 'سرا', 'ران'], category: 'cities' },
-  { letters: ['آ', 'ز', 'م', 'ا', 'ی', 'ش'], answers: ['آزمایش', 'یاس', 'میز', 'شما'], category: 'general' },
-  { letters: ['ا', 'ی', 'ر', 'ا', 'ن', 'ی'], answers: ['ایرانی', 'ایران', 'یار'], category: 'cities' },
-  { letters: ['ه', 'م', 'د', 'ا', 'ن', 'ی'], answers: ['همدان', 'میدان', 'دانه', 'نام'], category: 'cities' },
-  { letters: ['آ', 'ر', 'ا', 'م', 'ش'], answers: ['آرامش', 'آرام', 'شام', 'رام', 'مار'], category: 'general' },
+  { letters: ['ا', 'ا', 'ا', 'ب', 'د', 'م', 'ن'], answers: ['آباد', 'آبان', 'امان', 'دامن', 'دانا', 'بادام', 'آبادان'], category: 'cities' },
+  { letters: ['ا', 'ا', 'ب', 'ر', 'ش', 'م'], answers: ['آرام', 'آمار', 'بارش', 'شمار', 'مربا', 'آبشار', 'آرامش'], category: 'nature' },
+  { letters: ['ا', 'ب', 'د', 'ل', 'م', 'و', 'ی'], answers: ['امید', 'لیمو', 'مایل', 'یلدا', 'لوبیا', 'میلاد', 'آبلیمو'], category: 'food' },
+  { letters: ['ا', 'ت', 'س', 'م', 'ن', 'ی'], answers: ['تماس', 'ماست', 'نسیم', 'نیما', 'آستین', 'سینما', 'یاسمن'], category: 'general' },
+  { letters: ['ا', 'ز', 'ش', 'پ', 'ک', 'ی'], answers: ['آشپز', 'پاکی', 'پزشک', 'پیاز', 'کاشی', 'آشپزی', 'پزشکی'], category: 'food' },
+  { letters: ['ا', 'ا', 'ر', 'ش', 'ن', 'ک'], answers: ['آشنا', 'اراک', 'انار', 'شکار', 'کنار', 'آشکار', 'کاشان'], category: 'general' },
+  { letters: ['ا', 'د', 'ش', 'ن', 'و', 'ی'], answers: ['دانش', 'دنیا', 'شادی', 'شاید', 'نوید', 'آویشن', 'دیوان'], category: 'nature' },
+  { letters: ['ا', 'ر', 'م', 'ه', 'ه', 'و', 'ی'], answers: ['امیر', 'رویا', 'ماهی', 'مهره', 'میوه', 'ارومیه', 'همراهی'], category: 'cities' },
+  { letters: ['ا', 'د', 'د', 'ر', 'ن', 'و'], answers: ['اردو', 'دارو', 'درود', 'درون', 'روان', 'نوار', 'اروند'], category: 'cities' },
+  { letters: ['ا', 'د', 'د', 'ر', 'ه', 'ک', 'ی'], answers: ['اردک', 'دریا', 'دیار', 'دیده', 'کارد', 'دیدار', 'ارکیده'], category: 'nature' },
+  { letters: ['ا', 'ا', 'ت', 'خ', 'د', 'ر', 'ف'], answers: ['افرا', 'دختر', 'درخت', 'دفتر', 'فراخ', 'فردا', 'افتخار'], category: 'general' },
+  { letters: ['ا', 'ت', 'ز', 'ن', 'ه', 'گ', 'ی'], answers: ['آهنگ', 'آینه', 'تازه', 'نگاه', 'نیاز', 'تازگی', 'انگیزه'], category: 'general' },
+  { letters: ['ا', 'ب', 'ب', 'ر', 'س', 'ل', 'ن'], answers: ['بابل', 'رباب', 'سراب', 'سنبل', 'لباس', 'سبلان', 'بابلسر'], category: 'cities' },
+  { letters: ['ا', 'ب', 'ب', 'ش', 'ه', 'و', 'ک'], answers: ['آبکش', 'شکوه', 'کاهو', 'کاوش', 'کاوه', 'کباب', 'باشکوه'], category: 'general' },
+  { letters: ['خ', 'د', 'ر', 'ش', 'م', 'و', 'ی'], answers: ['خرید', 'خمیر', 'خورش', 'خویش', 'رویش', 'مدیر', 'خورشید'], category: 'nature' },
+  { letters: ['ا', 'ح', 'خ', 'ش', 'ل', 'م', 'و'], answers: ['حلوا', 'شامل', 'شمال', 'لواش', 'خاموش', 'شاملو', 'خوشحال'], category: 'general' },
+  { letters: ['ا', 'د', 'س', 'ه', 'پ', 'ی'], answers: ['ساده', 'سایه', 'سپاه', 'سپید', 'سیاه', 'پیدا', 'سپیده'], category: 'nature' },
+  { letters: ['ا', 'د', 'ف', 'ل', 'ن', 'ه', 'و'], answers: ['دانه', 'لانه', 'نهاد', 'نهال', 'الوند', 'فولاد', 'فالوده'], category: 'food' },
+  { letters: ['د', 'ر', 'س', 'ف', 'ه', 'و', 'ی'], answers: ['رسید', 'سرود', 'سفره', 'سفید', 'سفیر', 'فرود', 'فردوسی'], category: 'history' },
+  { letters: ['ا', 'ب', 'ر', 'ن', 'ن', 'گ', 'ی'], answers: ['برای', 'بینا', 'نگین', 'گران', 'رنگین', 'نارنگی', 'نگارین'], category: 'food' },
+  { letters: ['ا', 'ت', 'خ', 'ش', 'م', 'ن', 'ه'], answers: ['خاتم', 'خامه', 'خانه', 'شاخه', 'شانه', 'هشتم', 'هخامنش'], category: 'history' },
+  { letters: ['ا', 'ب', 'ت', 'س', 'ن', 'و', 'ک'], answers: ['بانو', 'تنبک', 'توان', 'ستون', 'کتاب', 'بوستان'], category: 'nature' },
+  { letters: ['ا', 'ت', 'خ', 'ر', 'س', 'ی'], answers: ['اسیر', 'خیار', 'راست', 'ساری', 'سرای', 'تاریخ'], category: 'history' },
+  { letters: ['ر', 'ز', 'ف', 'ن', 'ه', 'و', 'ی'], answers: ['زرین', 'زیره', 'فرنی', 'هنوز', 'وزیر', 'فیروزه'], category: 'history' },
 ];
 
 // External pack registry for manually reviewed JSON level packs
@@ -274,10 +230,9 @@ function getDifficultyForLevel(levelId: number): DifficultyLabel {
   return 'استادانه';
 }
 
-function computeRewardCoins(levelId: number, answerCount: number): number {
-  const base = 35 + Math.min(50, Math.floor(answerCount * 8));
-  const milestoneBonus = levelId % 10 === 0 ? 60 : 0;
-  return base + milestoneBonus;
+function computeRewardCoins(_levelId: number, _answerCount: number): number {
+  // Fixed reward per first-clear (player balance tuning): every level grants exactly 10 coins
+  return 10;
 }
 
 // Deterministic seeded PRNG (Mulberry32) so level generation & shuffles are repeatable
@@ -330,7 +285,7 @@ function buildVerifiedLevelTable(): LevelDefinition[] {
     usedAnswerSets.add(answerSetKey);
   };
 
-  // 1. Build curated levels 1..CURATED_SEEDS.length (strictly 3+ letter everyday answers)
+  // 1. Build curated levels 1..CURATED_SEEDS.length (strictly 4+ letter everyday answers)
   CURATED_SEEDS.forEach((seed, idx) => {
     const levelId = idx + 1;
     const chapter = getChapterForLevel(levelId);
@@ -339,19 +294,20 @@ function buildVerifiedLevelTable(): LevelDefinition[] {
 
     const validAnswers: string[] = [];
     const seenAns = new Set<string>();
+    const maxAnswers = levelId <= 10 ? 4 : levelId <= 20 ? 5 : 6;
     for (const ans of seed.answers) {
       const norm = normalizePersian(ans);
       const entry = matchByNorm.get(norm);
-      if (entry && entry.length >= 3 && !seenAns.has(norm)) {
+      if (entry && entry.length >= 4 && !seenAns.has(norm) && validAnswers.length < maxAnswers) {
         seenAns.add(norm);
         validAnswers.push(entry.word);
       }
     }
 
-    // Pad with non-recent 3+ letter words from the same wheel if needed
-    if (validAnswers.length < 2) {
+    // Pad with non-recent 4+ letter words from the same wheel if needed
+    if (validAnswers.length < 3) {
       const candidates = allMatches
-        .filter((m) => m.length >= 3 && !seenAns.has(m.normalized))
+        .filter((m) => m.length >= 4 && !seenAns.has(m.normalized))
         .sort((a, b) => {
           const useA = wordUseCount.get(a.normalized) ?? 0;
           const useB = wordUseCount.get(b.normalized) ?? 0;
@@ -360,7 +316,7 @@ function buildVerifiedLevelTable(): LevelDefinition[] {
       for (const m of candidates) {
         seenAns.add(m.normalized);
         validAnswers.push(m.word);
-        if (validAnswers.length >= 3) break;
+        if (validAnswers.length >= 4) break;
       }
     }
 
@@ -388,18 +344,18 @@ function buildVerifiedLevelTable(): LevelDefinition[] {
     });
   });
 
-  // 2. Build large pool of verified Persian word-combination puzzles (all with >= 3 three-plus-letter matches)
+  // 2. Build large pool of verified Persian word-combination puzzles (all with >= 3 four-plus-letter matches)
   const EXTRA_LETTERS = ['ا', 'ر', 'ن', 'م', 'س', 'د', 'ی', 'و', 'ت', 'ب', 'ک', 'ل', 'ه', 'ش', 'پ', 'ز', 'گ', 'خ', 'ج', 'چ'];
   const candidateMap = new Map<string, CandidatePuzzle>();
 
   const registerCandidate = (rawLetters: string[], preferredCat: WordCategory) => {
     const cleanLetters = rawLetters.map((c) => (c === 'آ' ? 'ا' : c));
-    if (cleanLetters.length < 4 || cleanLetters.length > 7) return;
+    if (cleanLetters.length < 5 || cleanLetters.length > 8) return;
     const sig = [...cleanLetters].map(normalizePersian).sort().join('');
     if (candidateMap.has(sig)) return;
 
     const matches = findAllFormableWords(cleanLetters);
-    const threePlus = matches.filter((m) => m.length >= 3);
+    const threePlus = matches.filter((m) => m.length >= 4);
     if (threePlus.length < 3) return;
 
     const avgLen = threePlus.reduce((acc, m) => acc + m.length, 0) / threePlus.length;
@@ -422,43 +378,44 @@ function buildVerifiedLevelTable(): LevelDefinition[] {
 
   // Pass A: Direct 4-7 letter words + single-letter extensions across all categories
   for (const base of INDEXED_WORDS) {
-    if (base.length < 3 || base.length > 6) continue;
+    if (base.length < 4 || base.length > 7) continue;
     const baseChars = splitPersianLetters(base.word);
-    if (base.length >= 4) {
+    if (base.length >= 5) {
       registerCandidate(baseChars, base.category);
     }
     for (let i = 0; i < EXTRA_LETTERS.length; i++) {
-      if (candidateMap.size >= 4000) break;
+      if (candidateMap.size >= 7000) break;
       const ext = EXTRA_LETTERS[i];
-      if (baseChars.length + 1 <= 7) {
+      if (baseChars.length + 1 <= 8) {
         registerCandidate([...baseChars, ext], base.category);
       }
     }
-    if (candidateMap.size >= 4000) break;
+    if (candidateMap.size >= 7000) break;
   }
 
   // Pass B: Additional two-letter extensions if pool needs padding
-  if (candidateMap.size < 3400) {
+  if (candidateMap.size < 5500) {
     for (const base of INDEXED_WORDS) {
-      if (base.length < 3 || base.length > 5) continue;
+      if (base.length < 4 || base.length > 6) continue;
       const baseChars = splitPersianLetters(base.word);
       for (let i = 0; i < EXTRA_LETTERS.length; i += 2) {
         for (let j = i + 1; j < EXTRA_LETTERS.length; j += 3) {
-          if (candidateMap.size >= 4000) break;
-          if (baseChars.length + 2 <= 7) {
+          if (candidateMap.size >= 7000) break;
+          if (baseChars.length + 2 <= 8) {
             registerCandidate([...baseChars, EXTRA_LETTERS[i], EXTRA_LETTERS[j]], base.category);
           }
         }
-        if (candidateMap.size >= 4000) break;
+        if (candidateMap.size >= 7000) break;
       }
-      if (candidateMap.size >= 4000) break;
+      if (candidateMap.size >= 7000) break;
     }
   }
 
   const sortedCandidates = Array.from(candidateMap.values()).sort((a, b) => a.score - b.score);
-  const higherTierCandidates = sortedCandidates.filter((c) => c.letters.length >= 5);
+  const higherTierCandidates = sortedCandidates.filter((c) => c.letters.length >= 6);
+  const expertCandidates = sortedCandidates.filter((c) => c.letters.length >= 7);
 
-  const COOLDOWN_WINDOW = 20;
+  const COOLDOWN_WINDOW = 24;
 
   // Fill remaining levels (CURATED_SEEDS.length + 1 .. TOTAL_LEVELS) with fast anti-repeat scoring
   const generatedStartId = CURATED_SEEDS.length + 1;
@@ -468,13 +425,15 @@ function buildVerifiedLevelTable(): LevelDefinition[] {
 
     const progressRatio = (levelId - generatedStartId) / Math.max(1, TOTAL_LEVELS - generatedStartId);
     const pool =
-      levelId >= 1000 && higherTierCandidates.length > 0
+      levelId >= 3600 && expertCandidates.length > 0
+        ? expertCandidates
+        : levelId >= 1200 && higherTierCandidates.length > 0
         ? higherTierCandidates
         : sortedCandidates;
     const bandIdx = Math.min(pool.length - 1, Math.floor(progressRatio * pool.length));
 
-    const minCount = levelId <= 90 ? 3 : levelId <= 250 ? 4 : levelId <= 900 ? 5 : 6;
-    const maxCount = levelId <= 90 ? 4 : levelId <= 250 ? 5 : levelId <= 900 ? 6 : 7;
+    const minCount = levelId <= 150 ? 3 : levelId <= 500 ? 4 : levelId <= 1500 ? 5 : 5;
+    const maxCount = levelId <= 150 ? 4 : levelId <= 500 ? 5 : levelId <= 1500 ? 6 : 7;
 
     let bestCandidate: CandidatePuzzle = pool[bandIdx];
     let bestAnswers: IndexedLexiconWord[] = [];
@@ -603,7 +562,7 @@ export function getDailyChallengeLevel(dateKey: string): LevelDefinition {
     hash ^= dateKey.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
   }
-  const index = 120 + (Math.abs(hash) % 900);
+  const index = 500 + (Math.abs(hash) % 1500);
   const base = getLevel(index);
   return {
     ...base,

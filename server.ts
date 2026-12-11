@@ -217,9 +217,9 @@ function getUtcDateKey(): string {
 }
 
 const HINT_COSTS: Record<'letter' | 'word' | 'shuffle', number> = {
-  letter: 10,
-  shuffle: 15,
-  word: 30,
+  letter: 25,
+  shuffle: 30,
+  word: 60,
 };
 
 const STORE_CATALOG: Record<string, { coins: number; priceToman: number }> = {
@@ -687,11 +687,11 @@ async function startServer() {
 
     player.usedNonces.push(parsed.an);
     player.adsClaimedToday.count += 1;
-    player.coins += 25;
+    player.coins += 15;
     player.updatedAt = Date.now();
     scheduleSaveLedger();
 
-    res.json({ awarded: 25, snapshot: buildPublicSnapshot(player) });
+    res.json({ awarded: 15, snapshot: buildPublicSnapshot(player) });
   });
 
   // Weekly Daily Login Reward (server-verified date)

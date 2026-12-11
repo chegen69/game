@@ -9,13 +9,13 @@ import ir.tapsell.plus.AdShowListener
 import ir.tapsell.plus.TapsellPlus
 import ir.tapsell.plus.model.TapsellPlusAdModel
 import ir.tapsell.plus.model.TapsellPlusErrorModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
-import kotlin.random.Random
 
 sealed class RewardedAdState {
     data object NotIntegratedYet : RewardedAdState()
@@ -112,7 +112,7 @@ class TapsellPlusRewardedAdGateway : RewardedAdGateway {
                                         adSessionNonce,
                                         false,
                                         responseId,
-                                        errorModel.toString()
+                                        describeTapsellError(errorModel.toString())
                                     )
                                 )
                             }
@@ -121,7 +121,7 @@ class TapsellPlusRewardedAdGateway : RewardedAdGateway {
                 }
 
                 override fun error(message: String) {
-                    finish(RewardedAdShowResult(adSessionNonce, false, null, message))
+                    finish(RewardedAdShowResult(adSessionNonce, false, null, describeTapsellError(message)))
                 }
             }
         )
@@ -138,6 +138,23 @@ object TapsellRuntime {
     }
 }
 
+/**
+ * Maps raw English SDK/network errors to clear Persian messages so players never see
+ * strings like "Ad Networks Returned Error" in the game UI.
+ */
+internal fun describeTapsellError(raw: String?): String {
+    val msg = raw?.lowercase() ?: return "پخش تبلیغ ناموفق بود؛ کمی بعد دوباره امتحان کنید."
+    return when {
+        "returned error" in msg || "no fill" in msg || "nofill" in msg || "no_ad" in msg ->
+            "در حال حاضر تبلیغی موجود نیست؛ چند لحظه بعد دوباره امتحان کنید."
+        "network" in msg || "timeout" in msg || "timed out" in msg || "connection" in msg || "socket" in msg ->
+            "خطای شبکه؛ اتصال اینترنت را بررسی کنید و دوباره امتحان کنید."
+        "init" in msg || "not initialized" in msg || "setup" in msg ->
+            "اتصال سرویس تبلیغ آماده نیست؛ کمی بعد دوباره امتحان کنید."
+        else -> "پخش تبلیغ ناموفق بود؛ کمی بعد دوباره امتحان کنید."
+    }
+}
+
 sealed class RewardedAdClaimOutcome {
     data class Granted(val awardedCoins: Int, val snapshot: PlayerSnapshot) : RewardedAdClaimOutcome()
     data class Rejected(val message: String) : RewardedAdClaimOutcome()
@@ -145,13 +162,13 @@ sealed class RewardedAdClaimOutcome {
 
 /**
  * Enforces an active session, daily quota, single-use nonce/receipt, and SDK-confirmed reward.
- * The coin amount is chosen independently for each successfully rewarded view.
+ * Rewards a fixed [GameEconomyConstants.DEFAULT_REWARDED_AD_COINS] amount per verified view.
  */
 class RewardedAdRepository(
     private val gameRepository: PlayerGameRepository,
     private val sessionManager: SessionManager,
     private val adGateway: RewardedAdGateway = TapsellPlusRewardedAdGateway(),
-    var rewardCoins: () -> Int = { Random.nextInt(5, 11) },
+    var rewardCoins: () -> Int = { GameEconomyConstants.DEFAULT_REWARDED_AD_COINS },
     var dailyAdLimit: Int = GameEconomyConstants.DEFAULT_DAILY_AD_LIMIT,
     var defaultPlacementId: String = ir.aamoza.wordgame.BuildConfig.TAPSELL_REWARDED_ZONE_ID,
 ) {
@@ -183,7 +200,14 @@ class RewardedAdRepository(
         issuedPendingNonces.add(requestNonce)
 
         val showResult = try {
-            adGateway.showRewardedAd(activity, defaultPlacementId, requestNonce)
+            val firstAttempt = adGateway.showRewardedAd(activity, defaultPlacementId, requestNonce)
+            if (!firstAttempt.completed && firstAttempt.failureReason?.contains("موجود نیست") == true) {
+                // Transient ad-network "no fill": retry once automatically before failing
+                delay(1500)
+                adGateway.showRewardedAd(activity, defaultPlacementId, requestNonce)
+            } else {
+                firstAttempt
+            }
         } catch (err: Throwable) {
             issuedPendingNonces.remove(requestNonce)
             return RewardedAdClaimOutcome.Rejected(err.message ?: "خطا در نمایش تبلیغ.")
@@ -205,7 +229,7 @@ class RewardedAdRepository(
         } else {
             requestNonce
         }
-        val awardedCoins = rewardCoins().coerceIn(5, 10)
+        val awardedCoins = rewardCoins().coerceIn(1, 100)
 
         return try {
             val today = gameRepository.getTrustedDateKey()

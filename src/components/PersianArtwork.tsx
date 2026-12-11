@@ -1,7 +1,7 @@
 import React, { useId, useState } from 'react';
 
 const HERO_ELDER_CAT_IMG = '/src/assets/images/hero_elder_and_cat_1796849571201.jpg';
-const PALACE_GARDEN_BG_IMG = '/src/assets/images/persian_palace_garden_bg_1796849571858.jpg';
+const GARDEN_DUSK_BG_IMG = '/src/assets/images/persian_garden_dusk_bg.jpg';
 const BOY_AVATAR_IMG = '/src/assets/images/adventurer_boy_avatar_1796849571916.jpg';
 const TREASURE_CHEST_IMG = '/src/assets/images/aamoza_treasure_chest_1796849571970.jpg';
 
@@ -199,7 +199,7 @@ export function PersianPalaceBackdrop() {
     <div className="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
       {!bgFailed && (
         <img
-          src={PALACE_GARDEN_BG_IMG}
+          src={GARDEN_DUSK_BG_IMG}
           alt=""
           referrerPolicy="no-referrer"
           onError={() => setBgFailed(true)}

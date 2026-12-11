@@ -78,7 +78,7 @@ private data class LevelJsonItem(
 )
 
 /**
- * Loads all 2,500 verified levels, 1,453 Persian words, and Persian meanings asynchronously
+ * Loads all 5,000 verified levels, the curated Persian lexicon, and Persian meanings asynchronously
  * on Dispatchers.IO so the UI thread never stalls at startup.
  */
 class LevelRepository(private val context: Context) {
@@ -132,7 +132,7 @@ class LevelRepository(private val context: Context) {
     }
 
     private fun loadLevels() {
-        val raw = context.assets.open("levels_2500.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val raw = context.assets.open("levels_5000.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
         val root = json.decodeFromString<LevelsJsonRoot>(raw)
         chapters = root.chapters.map { ch ->
             ChapterDefinition(
@@ -181,7 +181,7 @@ class LevelRepository(private val context: Context) {
 
     fun getDailyChallengeLevel(dateKey: String): LevelDefinition {
         val hash = fnv1a32(dateKey) and 0x7FFFFFFF
-        val index = 120 + (hash % 900)
+        val index = 500 + (hash % 1500)
         val base = getLevel(index)
         return base.copy(
             id = 9000 + (hash % 999),

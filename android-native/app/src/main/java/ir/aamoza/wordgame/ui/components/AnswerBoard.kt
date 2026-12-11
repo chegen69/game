@@ -76,15 +76,15 @@ fun AnswerBoard(
         val (tileDp, fontSp, radiusDp) = remember(layout, answers, availableWidth) {
             val (baseTile, baseFont, baseRadius) = if (layout.mode == CrosswordMode.ROWS) {
                 val maxLen = answers.maxOfOrNull { PersianText.splitPersianLetters(it).size } ?: 3
-                if (answers.size >= 6 || maxLen >= 6) Triple(32.dp, 15.sp, 8.dp)
-                else Triple(38.dp, 18.sp, 11.dp)
+                if (answers.size >= 6 || maxLen >= 6) Triple(32.dp, 17.sp, 8.dp)
+                else Triple(38.dp, 20.sp, 11.dp)
             } else {
                 val maxDim = max(layout.cols, layout.rows)
                 when {
-                    layout.rows >= 7 || layout.cols >= 9 || maxDim >= 9 -> Triple(28.dp, 13.sp, 7.dp)
-                    layout.rows >= 5 || layout.cols >= 7 -> Triple(32.dp, 15.sp, 9.dp)
-                    layout.rows >= 4 || layout.cols >= 5 -> Triple(36.dp, 17.sp, 10.dp)
-                    else -> Triple(40.dp, 19.sp, 11.dp)
+                    layout.rows >= 7 || layout.cols >= 9 || maxDim >= 9 -> Triple(28.dp, 15.sp, 7.dp)
+                    layout.rows >= 5 || layout.cols >= 7 -> Triple(32.dp, 17.sp, 9.dp)
+                    layout.rows >= 4 || layout.cols >= 5 -> Triple(36.dp, 19.sp, 10.dp)
+                    else -> Triple(40.dp, 21.sp, 11.dp)
                 }
             }
             val effectiveCols = if (layout.mode == CrosswordMode.CROSSWORD) {
@@ -95,7 +95,7 @@ fun AnswerBoard(
             val gapsDp = 4.dp * (effectiveCols - 1).coerceAtLeast(0)
             val maxFitTile = ((availableWidth - gapsDp) / effectiveCols).coerceAtLeast(22.dp)
             val finalTile = minOf(baseTile, maxFitTile)
-            val finalFont = if (finalTile < baseTile) (finalTile.value * 0.46f).sp else baseFont
+            val finalFont = if (finalTile < baseTile) (finalTile.value * 0.54f).sp else baseFont
             Triple(finalTile, finalFont, baseRadius)
         }
 
@@ -233,8 +233,8 @@ private fun AnswerTile(
 
     val shape = RoundedCornerShape(cornerRadius)
     val bgBrush = when {
-        isSolved -> Brush.verticalGradient(listOf(ParchmentTop, ParchmentBottom))
-        isHintRevealed -> Brush.verticalGradient(listOf(WarmGoldText, WarmGoldText.copy(alpha = 0.85f)))
+        isSolved -> Brush.verticalGradient(listOf(Color(0xFFFFFBEA), ParchmentBottom))
+        isHintRevealed -> Brush.verticalGradient(listOf(Color(0xFFFBE29A), WarmGoldText.copy(alpha = 0.85f)))
         else -> Brush.verticalGradient(listOf(Color(0xFF07162E), Color(0xFF07162E)))
     }
     val borderColor = when {
@@ -242,8 +242,8 @@ private fun AnswerTile(
         else -> Turquoise.copy(alpha = 0.55f)
     }
     val textColor = when {
-        isSolved -> NavyCard
-        isHintRevealed -> Color(0xFF78350F)
+        isSolved -> Color(0xFF1A1206)
+        isHintRevealed -> Color(0xFF4E2600)
         else -> Color.Transparent
     }
 
