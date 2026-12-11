@@ -73,6 +73,11 @@ jobs:
           test -s "$APK_PATH"
           ls -lh "$APK_PATH"
           sha256sum "$APK_PATH"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+          "$AAPT" dump badging "$APK_PATH" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
+          "$AAPT" dump badging "$APK_PATH" | grep -q "package: name=\x27ir.aamoza.wordgame\x27"
 
       - name: Build Release APK (unsigned until release keystore is configured)
         run: ./gradlew --no-daemon assembleRelease --stacktrace
