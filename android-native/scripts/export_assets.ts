@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { PERSIAN_LEXICON, normalizePersian } from '../../src/data/persianLexicon.ts';
-import { CHAPTERS, TOTAL_LEVELS, getLevel } from '../../src/data/levelEngine.ts';
-import { DAILY_PROVERBS, getWordMeaning } from '../../src/data/persianMeanings.ts';
+import { PERSIAN_LEXICON, normalizePersian } from '../content/persianLexicon.ts';
+import { CHAPTERS, TOTAL_LEVELS, getLevel } from '../content/levelEngine.ts';
+import { DAILY_PROVERBS, getWordMeaning } from '../content/persianMeanings.ts';
 
 const ASSETS_DIR = path.resolve(process.cwd(), 'android-native/app/src/main/assets');
 fs.mkdirSync(ASSETS_DIR, { recursive: true });
