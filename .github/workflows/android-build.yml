@@ -37,22 +37,38 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # GitHub-hosted Ubuntu runners already include Android SDK command-line tools.
-      # Avoid android-actions/setup-android@v3 here: its legacy "tools" package
-      # installation can fail because that package is no longer available.
-      - name: Verify Android SDK
+      # Locate the Android SDK command-line tools already installed on the runner.
+      # Do not use setup-android@v3: it attempts to install the retired "tools" package.
+      - name: Locate Android SDK
         working-directory: .
+        shell: bash
         run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-not-set}"
-          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-not-set}"
-          command -v sdkmanager
-          sdkmanager --version
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [ ! -d "$SDK_ROOT/cmdline-tools" ]; then
+            echo "Android SDK command-line tools directory not found: $SDK_ROOT/cmdline-tools"
+            find /usr/local/lib/android /opt -type f -name sdkmanager 2>/dev/null | head -20 || true
+            exit 1
+          fi
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager executable was not found under $SDK_ROOT/cmdline-tools"
+            find "$SDK_ROOT" -type f -name sdkmanager 2>/dev/null | head -20 || true
+            exit 1
+          fi
+          chmod +x "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_MANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          "$SDKMANAGER" --version
 
       - name: Install Android SDK Platform 35 and Build Tools 35.0.0
         working-directory: .
+        shell: bash
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          yes | "$ANDROID_SDK_MANAGER" --licenses > /dev/null || true
+          "$ANDROID_SDK_MANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
