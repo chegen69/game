@@ -17,6 +17,9 @@ android {
         versionCode = 1
         versionName = "2.0.0-native"
 
+        buildConfigField("String", "TAPSELL_APP_KEY", "\"bhcnietoggiogcmdtfbinleflqjmfmaksmjqnpntkekmrqtkgejrtjbtlmkdtgtlamqikf\"")
+        buildConfigField("String", "TAPSELL_REWARDED_ZONE_ID", "\"6b1bde4eda8c833898316d03\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -25,7 +28,6 @@ android {
 
     buildTypes {
         debug {
-            // Preview checkout allowed strictly in debug builds; disabled completely in release
             buildConfigField("boolean", "ALLOW_PREVIEW_PURCHASE", "true")
             buildConfigField("String", "STORE_FLAVOR", "\"debug\"")
         }
@@ -80,6 +82,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+
+    implementation("ir.tapsell.plus:tapsell-plus-sdk-android:2.2.4")
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
