@@ -32,8 +32,8 @@ android {
             buildConfigField("String", "STORE_FLAVOR", "\"debug\"")
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
+            isShrinkResources = false
             buildConfigField("boolean", "ALLOW_PREVIEW_PURCHASE", "false")
             buildConfigField("String", "STORE_FLAVOR", "\"bazaar\"")
             proguardFiles(
