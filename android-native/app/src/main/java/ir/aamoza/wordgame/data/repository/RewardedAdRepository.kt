@@ -4,9 +4,18 @@ import android.app.Activity
 import ir.aamoza.wordgame.domain.model.GameEconomyConstants
 import ir.aamoza.wordgame.domain.model.PlayerSnapshot
 import ir.aamoza.wordgame.security.SessionManager
+import ir.tapsell.plus.AdRequestCallback
+import ir.tapsell.plus.AdShowListener
+import ir.tapsell.plus.TapsellPlus
+import ir.tapsell.plus.model.TapsellPlusAdModel
+import ir.tapsell.plus.model.TapsellPlusErrorModel
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.resume
+import kotlin.random.Random
 
 sealed class RewardedAdState {
     data object NotIntegratedYet : RewardedAdState()
@@ -22,11 +31,6 @@ data class RewardedAdShowResult(
     val failureReason: String? = null,
 )
 
-/**
- * Clean abstraction for Rewarded Video Ad Networks (designed specifically for Adivery Android SDK).
- * IMPORTANT: Coins are NEVER granted unless [showRewardedAd] confirms `completed == true` from
- * the official SDK completion callback.
- */
 interface RewardedAdGateway {
     val networkLabel: String
     fun isSdkConfigured(): Boolean
@@ -38,38 +42,99 @@ interface RewardedAdGateway {
     ): RewardedAdShowResult
 }
 
-/**
- * Placeholder adapter ready for Adivery SDK integration without bundling any ad SDK yet.
- *
- * Integration instructions when adding Adivery later:
- * 1. Add Adivery Gradle dependency (`com.adivery:sdk:...`) in `app/build.gradle.kts`.
- * 2. Initialize `Adivery.configure(application, ADIVERY_APP_ID)` in `AamozaApplication`.
- * 3. Inside `prepareRewardedAd`, call `Adivery.prepareRewardedAd(context, placementId)`.
- * 4. Inside `showRewardedAd`, use `suspendCancellableCoroutine` with `Adivery.showAd(placementId)`
- *    and Adivery listener `onRewardedAdClosed(placementId, isRewarded)`:
- *      - Only return `RewardedAdShowResult(nonce, completed = isRewarded, sdkReceiptId = ...)`
- *      - If user closes early (`!isRewarded`) or `onError`, return `completed = false`.
- */
-class AdiveryReadyAdGateway : RewardedAdGateway {
-    override val networkLabel: String = "ادیوری (آماده اتصال SDK)"
+/** Tapsell Plus adapter. A reward is reported only by the SDK's onRewarded callback. */
+class TapsellPlusRewardedAdGateway : RewardedAdGateway {
+    override val networkLabel: String = "تپسل پلاس"
 
-    override fun isSdkConfigured(): Boolean = false
+    override fun isSdkConfigured(): Boolean = TapsellRuntime.initialized
 
     override fun prepareRewardedAd(placementId: String) {
-        // Intentional no-op until official Adivery SDK is installed.
+        // Tapsell Plus 2.x loads an ad through requestRewardedVideoAd immediately before display.
     }
 
     override suspend fun showRewardedAd(
         activity: Activity,
         placementId: String,
         adSessionNonce: String,
-    ): RewardedAdShowResult {
-        return RewardedAdShowResult(
-            adSessionNonce = adSessionNonce,
-            completed = false,
-            sdkReceiptId = null,
-            failureReason = "SDK تبلیغاتی ادیوری هنوز به پروژه متصل نشده است. پس از اتصال، جایزه تنها با تایید تکمیل واقعی تبلیغ اعطا می‌شود.",
+    ): RewardedAdShowResult = suspendCancellableCoroutine { continuation ->
+        if (!TapsellRuntime.initialized) {
+            continuation.resume(
+                RewardedAdShowResult(adSessionNonce, false, null, "تپسل هنوز راه‌اندازی نشده است.")
+            )
+            return@suspendCancellableCoroutine
+        }
+
+        val terminal = AtomicBoolean(false)
+        fun finish(result: RewardedAdShowResult) {
+            if (terminal.compareAndSet(false, true) && continuation.isActive) {
+                continuation.resume(result)
+            }
+        }
+
+        continuation.invokeOnCancellation { terminal.set(true) }
+
+        TapsellPlus.requestRewardedVideoAd(
+            activity,
+            placementId,
+            object : AdRequestCallback() {
+                override fun response(tapsellPlusAdModel: TapsellPlusAdModel) {
+                    if (!continuation.isActive || terminal.get()) return
+                    val responseId = tapsellPlusAdModel.responseId
+                    if (responseId.isNullOrBlank()) {
+                        finish(RewardedAdShowResult(adSessionNonce, false, null, "شناسه تبلیغ دریافتی خالی بود."))
+                        return
+                    }
+
+                    TapsellPlus.showRewardedVideoAd(
+                        activity,
+                        responseId,
+                        object : AdShowListener() {
+                            override fun onOpened(adModel: TapsellPlusAdModel) = Unit
+
+                            override fun onClosed(adModel: TapsellPlusAdModel) {
+                                finish(
+                                    RewardedAdShowResult(
+                                        adSessionNonce,
+                                        false,
+                                        responseId,
+                                        "تبلیغ بدون دریافت تأیید پاداش بسته شد."
+                                    )
+                                )
+                            }
+
+                            override fun onRewarded(adModel: TapsellPlusAdModel) {
+                                finish(RewardedAdShowResult(adSessionNonce, true, responseId))
+                            }
+
+                            override fun onError(errorModel: TapsellPlusErrorModel) {
+                                finish(
+                                    RewardedAdShowResult(
+                                        adSessionNonce,
+                                        false,
+                                        responseId,
+                                        errorModel.toString()
+                                    )
+                                )
+                            }
+                        }
+                    )
+                }
+
+                override fun error(message: String) {
+                    finish(RewardedAdShowResult(adSessionNonce, false, null, message))
+                }
+            }
         )
+    }
+}
+
+object TapsellRuntime {
+    @Volatile
+    var initialized: Boolean = false
+        private set
+
+    fun markInitialized(value: Boolean) {
+        initialized = value
     }
 }
 
@@ -79,23 +144,16 @@ sealed class RewardedAdClaimOutcome {
 }
 
 /**
- * Coordinates Rewarded Video lifecycle & anti-spoofing invariants:
- * 1. Validates active expiring session & remaining daily quota.
- * 2. Mints a single-use server/local `adSessionNonce` bound to the ad request.
- * 3. Invokes [RewardedAdGateway.showRewardedAd] (real SDK display).
- * 4. Awards [rewardCoins] (default 25) ONLY if:
- *    - SDK callback confirms `completed == true` with matching `adSessionNonce`
- *    - `adSessionNonce` & `sdkReceiptId` were never redeemed before (Room single-use check)
- *    - Daily limit ([dailyAdLimit]) has not been exceeded (checked against [TrustedClockGuard])
- * 5. Never grants coins on cancellation, error, or fake call.
+ * Enforces an active session, daily quota, single-use nonce/receipt, and SDK-confirmed reward.
+ * The coin amount is chosen independently for each successfully rewarded view.
  */
 class RewardedAdRepository(
     private val gameRepository: PlayerGameRepository,
     private val sessionManager: SessionManager,
-    private val adGateway: RewardedAdGateway = AdiveryReadyAdGateway(),
-    var rewardCoins: Int = GameEconomyConstants.DEFAULT_REWARDED_AD_COINS,
+    private val adGateway: RewardedAdGateway = TapsellPlusRewardedAdGateway(),
+    var rewardCoins: () -> Int = { Random.nextInt(5, 11) },
     var dailyAdLimit: Int = GameEconomyConstants.DEFAULT_DAILY_AD_LIMIT,
-    var defaultPlacementId: String = "ADIVERY_REWARDED_PLACEMENT_ID",
+    var defaultPlacementId: String = ir.aamoza.wordgame.BuildConfig.TAPSELL_REWARDED_ZONE_ID,
 ) {
     private val adMutex = Mutex()
     private val issuedPendingNonces = HashSet<String>()
@@ -103,9 +161,7 @@ class RewardedAdRepository(
     fun getGatewayInfo(): Pair<Boolean, String> = adGateway.isSdkConfigured() to adGateway.networkLabel
 
     fun preloadAd() {
-        if (adGateway.isSdkConfigured()) {
-            adGateway.prepareRewardedAd(defaultPlacementId)
-        }
+        if (adGateway.isSdkConfigured()) adGateway.prepareRewardedAd(defaultPlacementId)
     }
 
     suspend fun requestAndShowRewardedAd(activity: Activity): RewardedAdClaimOutcome = adMutex.withLock {
@@ -120,9 +176,7 @@ class RewardedAdRepository(
         }
 
         if (!adGateway.isSdkConfigured()) {
-            return RewardedAdClaimOutcome.Rejected(
-                "سیستم تبلیغات ادیوری آماده اتصال است، اما SDK آن هنوز نصب نشده است (سکه آزمایشی اعطا نمی‌شود)."
-            )
+            return RewardedAdClaimOutcome.Rejected("اتصال تپسل آماده نیست؛ هیچ سکه‌ای اعطا نشد.")
         }
 
         val requestNonce = "ad:${session.sessionId}:${UUID.randomUUID()}"
@@ -135,7 +189,6 @@ class RewardedAdRepository(
             return RewardedAdClaimOutcome.Rejected(err.message ?: "خطا در نمایش تبلیغ.")
         }
 
-        // Strict verification: must match exact pending nonce and confirm genuine SDK reward callback
         val nonceStillPending = issuedPendingNonces.remove(showResult.adSessionNonce)
         if (!nonceStillPending || showResult.adSessionNonce != requestNonce) {
             return RewardedAdClaimOutcome.Rejected("درخواست نامعتبر یا تکراری تبلیغ شناسایی شد.")
@@ -143,7 +196,7 @@ class RewardedAdRepository(
 
         if (!showResult.completed) {
             return RewardedAdClaimOutcome.Rejected(
-                showResult.failureReason ?: "تبلیغ تا پایان تماشا نشد؛ سکه‌ای اضافه نگردید."
+                showResult.failureReason ?: "تبلیغ کامل نشد؛ سکه‌ای اضافه نگردید."
             )
         }
 
@@ -152,18 +205,19 @@ class RewardedAdRepository(
         } else {
             requestNonce
         }
+        val awardedCoins = rewardCoins().coerceIn(5, 10)
 
         return try {
             val today = gameRepository.getTrustedDateKey()
             val updated = gameRepository.creditVerifiedCoins(
-                amount = rewardCoins,
-                reason = "rewarded_ad_adivery",
+                amount = awardedCoins,
+                reason = "rewarded_ad_tapsell",
                 uniqueNonce = uniqueClaimKey,
                 scope = "ad",
                 incrementAdCountForDate = today,
                 maxDailyAds = dailyAdLimit,
             )
-            RewardedAdClaimOutcome.Granted(rewardCoins, updated)
+            RewardedAdClaimOutcome.Granted(awardedCoins, updated)
         } catch (err: Throwable) {
             RewardedAdClaimOutcome.Rejected(err.message ?: "خطا در ثبت پاداش تبلیغ.")
         }
