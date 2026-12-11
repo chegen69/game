@@ -77,7 +77,7 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
           "$AAPT" dump badging "$APK_PATH" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
-          "$AAPT" dump badging "$APK_PATH" | grep -q "package: name=\x27ir.aamoza.wordgame\x27"
+          "$AAPT" dump badging "$APK_PATH" | grep -q "package: name='ir.aamoza.wordgame'"
 
       - name: Build Release APK (unsigned until release keystore is configured)
         run: ./gradlew --no-daemon assembleRelease --stacktrace
