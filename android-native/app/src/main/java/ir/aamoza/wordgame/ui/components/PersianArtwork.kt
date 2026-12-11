@@ -50,7 +50,7 @@ import ir.aamoza.wordgame.ui.theme.WarmGoldText
 fun PersianPalaceBackdrop(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(id = R.drawable.persian_garden_dusk_bg),
+            painter = painterResource(id = R.drawable.persian_palace_garden_bg),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
