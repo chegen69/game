@@ -103,6 +103,7 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
     private fun bootstrapGame() {
         viewModelScope.launch {
             try {
+                _uiState.update { it.copy(isLoading = true, tamperMessage = null) }
                 container.levelRepository.ensureLoaded()
                 val snapshot = container.playerRepository.initializeOrLoadSnapshot()
                 val dateKey = container.playerRepository.getTrustedDateKey()
@@ -132,8 +133,22 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                         tamperMessage = err.message ?: "خطای یکپارچگی داده‌ها شناسایی شد.",
                     )
                 }
+            } catch (err: Throwable) {
+                // Level/asset load failure or unexpected storage error: keep the game
+                // recoverable instead of crashing — the player can retry bootstrap.
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        tamperMessage = "بارگذاری فایل‌های بازی ناموفق بود. لطفاً دوباره تلاش کنید؛ اگر مشکل ادامه داشت، نسخه بازی را از مایکت به‌روزرسانی کنید.",
+                    )
+                }
             }
         }
+    }
+
+    /** Re-runs the startup sequence after a recoverable error screen. */
+    fun retryBootstrap() {
+        bootstrapGame()
     }
 
     fun startOrContinueLevel(levelId: Int) {

@@ -97,6 +97,14 @@ class MainActivity : ComponentActivity() {
                                         color = ErrorBorder,
                                         textAlign = TextAlign.Center,
                                     )
+                                    Spacer(modifier = Modifier.height(20.dp))
+                                    androidx.compose.material3.Button(onClick = viewModel::retryBootstrap) {
+                                        Text(
+                                            text = "تلاش دوباره",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    }
                                 }
                             }
 

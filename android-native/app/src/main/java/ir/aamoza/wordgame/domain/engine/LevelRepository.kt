@@ -8,6 +8,7 @@ import ir.aamoza.wordgame.domain.model.LevelDefinition
 import ir.aamoza.wordgame.domain.model.LexiconEntry
 import ir.aamoza.wordgame.domain.model.WordCategory
 import ir.aamoza.wordgame.domain.model.WordMeaningInfo
+import ir.aamoza.wordgame.security.AssetCipher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -108,8 +109,14 @@ class LevelRepository(private val context: Context) {
         }
     }
 
+    /** Decrypts a protected asset bundle (.bin) and returns its UTF-8 JSON payload. */
+    private fun readProtectedAsset(assetName: String): String {
+        val blob = context.assets.open("$assetName.bin").use { it.readBytes() }
+        return AssetCipher.decrypt(blob).toString(Charsets.UTF_8)
+    }
+
     private fun loadLexicon() {
-        val raw = context.assets.open("lexicon.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val raw = readProtectedAsset("lexicon")
         val root = json.decodeFromString<LexiconJsonRoot>(raw)
         val map = HashMap<String, LexiconEntry>(root.words.size * 2)
         for (item in root.words) {
@@ -125,14 +132,14 @@ class LevelRepository(private val context: Context) {
     }
 
     private fun loadMeanings() {
-        val raw = context.assets.open("meanings.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val raw = readProtectedAsset("meanings")
         val root = json.decodeFromString<MeaningsJsonRoot>(raw)
         wordMeanings = root.meanings
         proverbs = root.proverbs.map { DailyProverb(it.text, it.meaning, it.source) }
     }
 
     private fun loadLevels() {
-        val raw = context.assets.open("levels_5000.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val raw = readProtectedAsset("levels_5000")
         val root = json.decodeFromString<LevelsJsonRoot>(raw)
         chapters = root.chapters.map { ch ->
             ChapterDefinition(

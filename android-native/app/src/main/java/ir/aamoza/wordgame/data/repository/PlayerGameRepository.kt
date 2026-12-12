@@ -18,7 +18,6 @@ import ir.aamoza.wordgame.data.local.UsedNonceEntity
 import ir.aamoza.wordgame.security.HmacIntegrityGuard
 import ir.aamoza.wordgame.security.SealedInt
 import ir.aamoza.wordgame.security.SessionManager
-import ir.aamoza.wordgame.security.TamperDetectedError
 import ir.aamoza.wordgame.security.TrustedClockGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -94,7 +93,9 @@ class PlayerGameRepository(
                     nowMs = System.currentTimeMillis(),
                 )
             } else {
-                verifyPlayerEntity(player)
+                // Recoverable integrity check: tampered/restored data is brought back to a
+                // safe state instead of crashing or wiping the player's database.
+                player = recoverPlayerIfTampered(player)
             }
             sealedCoins.set(player.coins)
             sealedUnlocked.set(player.unlockedLevel)
@@ -529,14 +530,21 @@ class PlayerGameRepository(
 
     private suspend fun requireVerifiedPlayer(): PlayerEntity {
         val player = dao.getPlayerOnce() ?: createSignedDefaultPlayer().also { dao.upsertPlayer(it) }
-        verifyPlayerEntity(player)
-        return player
+        return recoverPlayerIfTampered(player)
     }
 
-    private fun verifyPlayerEntity(player: PlayerEntity) {
-        if (player.coins < 0 || player.unlockedLevel !in 1..GameEconomyConstants.TOTAL_LEVELS) {
-            throw TamperDetectedError("دستکاری در داده‌های ذخیره‌شده بازیکن شناسایی شد.")
-        }
+    /**
+     * Recoverable integrity gate. On any discrepancy (HMAC mismatch from local DB
+     * editing or a cross-device backup restore, or impossible values) the player is
+     * moved back to a SAFE state instead of throwing:
+     *  - plausible level progress is kept, so a healthy user recovering a backup
+     *    does not lose their whole save;
+     *  - the coin balance is reset to [GameEconomyConstants.INITIAL_COINS], so a
+     *    forger gains nothing from editing coins in the database;
+     *  - the state is re-signed and a `tamper_recovery` ledger entry is recorded.
+     * The game keeps running; nothing is wiped and no legitimate user is locked out.
+     */
+    private suspend fun recoverPlayerIfTampered(player: PlayerEntity): PlayerEntity {
         val payload = integrityGuard.buildPlayerLedgerPayload(
             playerName = player.playerName,
             coins = player.coins,
@@ -548,9 +556,27 @@ class PlayerGameRepository(
             adsClaimedDate = player.adsClaimedDate,
             adsClaimedCount = player.adsClaimedCount,
         )
-        if (!integrityGuard.verifyCanonical(payload, player.integrityMac)) {
-            throw TamperDetectedError("دستکاری در داده‌های ذخیره‌شده بازیکن شناسایی شد.")
+        val macValid = integrityGuard.verifyCanonical(payload, player.integrityMac)
+        val valuesPlausible = player.coins >= 0 && player.unlockedLevel in 1..GameEconomyConstants.TOTAL_LEVELS
+        if (macValid && valuesPlausible) return player
+
+        val now = System.currentTimeMillis()
+        val safeCoins = GameEconomyConstants.INITIAL_COINS
+        val safeLevel = if (valuesPlausible) player.unlockedLevel else 1
+        val delta = safeCoins - player.coins
+        val recovered = signPlayer(
+            player.copy(
+                coins = safeCoins,
+                unlockedLevel = safeLevel,
+                updatedAtMs = now,
+            )
+        )
+        db.withTransaction {
+            dao.upsertPlayer(recovered)
+            recordTransaction(delta, safeCoins, "tamper_recovery", "integrity_$now", now)
         }
+        sealedCoins.set(safeCoins)
+        return recovered
     }
 
     private fun signPlayer(player: PlayerEntity): PlayerEntity {

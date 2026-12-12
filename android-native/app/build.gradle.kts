@@ -14,8 +14,8 @@ android {
         applicationId = "ir.aamoza.wordgame"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "2.2.0-native"
+        versionCode = 5
+        versionName = "2.3.0-native"
 
         buildConfigField("String", "TAPSELL_APP_KEY", "\"bhcnietoggiogcmdtfbinleflqjmfmaksmjqnpntkekmrqtkgejrtjbtlmkdtgtlamqikf\"")
         buildConfigField("String", "TAPSELL_REWARDED_ZONE_ID", "\"6b1bde4eda8c833898316d03\"")
@@ -47,8 +47,12 @@ android {
             buildConfigField("String", "TAPSELL_REWARDED_ZONE_ID", "\"5cfaa802e8d17f0001ffb28e\"")
         }
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 full mode: code shrinking + obfuscation + optimization for release.
+            // Mapping file (app/build/outputs/mapping/release/mapping.txt) is produced
+            // automatically and must be archived by the owner for de-obfuscating
+            // production crash traces.
+            isMinifyEnabled = true
+            isShrinkResources = true
             buildConfigField("boolean", "ALLOW_PREVIEW_PURCHASE", "false")
             buildConfigField("String", "STORE_FLAVOR", "\"bazaar\"")
             buildConfigField("String", "TAPSELL_APP_KEY", "\"bhcnietoggiogcmdtfbinleflqjmfmaksmjqnpntkekmrqtkgejrtjbtlmkdtgtlamqikf\"")

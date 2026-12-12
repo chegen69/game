@@ -78,12 +78,14 @@ class AamozaApplication : Application() {
             object : TapsellPlusInitListener {
                 override fun onInitializeSuccess(adNetworks: AdNetworks) {
                     TapsellRuntime.markInitialized(true)
-                    Log.i("AamozaTapsell", "Tapsell Plus initialized")
+                    // Neutral tag, no network details — sensitive/verbose logs are stripped
+                    // from release builds by R8 (see proguard-rules.pro).
+                    Log.i("AamozaAds", "ad service ready")
                 }
 
                 override fun onInitializeFailed(adNetwork: AdNetworks, error: AdNetworkError) {
                     TapsellRuntime.markInitialized(false)
-                    Log.e("AamozaTapsell", "Tapsell initialization failed: ${error.errorMessage}")
+                    Log.i("AamozaAds", "ad service unavailable")
                 }
             }
         )

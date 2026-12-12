@@ -46,9 +46,10 @@ interface RewardedAdGateway {
     ): RewardedAdShowResult
 }
 
-/** Tapsell Plus adapter. A reward is reported only by the SDK's onRewarded callback. */
+/** Rewarded ad adapter. A reward is reported only by the SDK's onRewarded callback. */
 class TapsellPlusRewardedAdGateway : RewardedAdGateway {
-    override val networkLabel: String = "تپسل پلاس"
+    // Never expose the ad network brand to players — the UI shows a neutral status label.
+    override val networkLabel: String = "سرویس پاداش"
 
     override fun isSdkConfigured(): Boolean = TapsellRuntime.initialized
 
@@ -63,7 +64,7 @@ class TapsellPlusRewardedAdGateway : RewardedAdGateway {
     ): RewardedAdShowResult = suspendCancellableCoroutine { continuation ->
         if (!TapsellRuntime.initialized) {
             continuation.resume(
-                RewardedAdShowResult(adSessionNonce, false, null, "تپسل هنوز راه‌اندازی نشده است.")
+                RewardedAdShowResult(adSessionNonce, false, null, "سرویس تبلیغ هنوز آماده نیست؛ چند لحظه بعد دوباره امتحان کنید.")
             )
             return@suspendCancellableCoroutine
         }
@@ -193,7 +194,18 @@ class RewardedAdRepository(
     private val adMutex = Mutex()
     private val issuedPendingNonces = HashSet<String>()
 
-    fun getGatewayInfo(): Pair<Boolean, String> = adGateway.isSdkConfigured() to adGateway.networkLabel
+    /**
+     * Returns (isReady, player-facing status). The ad network brand is intentionally
+     * never shown — players see only a neutral "reward service" status.
+     */
+    fun getGatewayInfo(): Pair<Boolean, String> {
+        val ready = adGateway.isSdkConfigured()
+        return ready to if (ready) {
+            "سرویس پاداش فعال است"
+        } else {
+            "سرویس پاداش در حال آماده‌سازی است…"
+        }
+    }
 
     fun preloadAd() {
         if (adGateway.isSdkConfigured()) adGateway.prepareRewardedAd(defaultPlacementId)
@@ -216,7 +228,7 @@ class RewardedAdRepository(
         }
 
         if (!adGateway.isSdkConfigured()) {
-            return RewardedAdClaimOutcome.Rejected("اتصال تپسل آماده نیست؛ هیچ سکه‌ای اعطا نشد.")
+            return RewardedAdClaimOutcome.Rejected("اتصال سرویس تبلیغ آماده نیست؛ هیچ سکه‌ای اعطا نشد.")
         }
 
         val requestNonce = "ad:${session.sessionId}:${UUID.randomUUID()}"
@@ -265,7 +277,7 @@ class RewardedAdRepository(
             val today = gameRepository.getTrustedDateKey()
             val updated = gameRepository.creditVerifiedCoins(
                 amount = awardedCoins,
-                reason = "rewarded_ad_tapsell",
+                reason = "rewarded_ad",
                 uniqueNonce = uniqueClaimKey,
                 scope = "ad",
                 incrementAdCountForDate = today,
