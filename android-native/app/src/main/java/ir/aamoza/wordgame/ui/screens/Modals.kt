@@ -481,10 +481,17 @@ fun DailyChallengeModal(
             TreasureChestBadge(size = 64.dp)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "هر روز یک معمای ویژه با ۶۵ سکه جایزه!",
-                fontSize = 13.sp,
+                text = "هر روز یک معمای ویژه — جدا از ۵۰۰۰ مرحله اصلی؛ شمار مراحل شما را جلو نمی‌برد.",
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = IvoryText,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "نخستین بردِ هر روز: ۶۵ سکه. بازی مجدد در همان روز فقط ۱۰ سکه دارد (مثل تکرار مراحل عادی). با عوض‌شدن تاریخ، پازل تازه و جایزه تازه می‌آید.",
+                fontSize = 11.sp,
+                color = SlateText,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(10.dp))
@@ -1089,8 +1096,14 @@ fun SettingsModal(
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        "تمامی سکه‌ها، مراحل حل‌شده و پیشرفت میان‌مرحله در دیتابیس محلی Room همراه با امضای سخت‌افزاری Android Keystore و محافظ تغییر ساعت گوشی ذخیره و کنترل می‌شوند.",
+                        "تمامی سکه‌ها، مراحل حل‌شده و پیشرفت میان‌مرحله در دیتابیس محلی Room همراه با امضای سخت‌افزاری Android Keystore ذخیره و کنترل می‌شوند.",
                         fontSize = 12.sp,
+                        color = Color(0xFFE2E8F0),
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        "تاریخ و ساعت مرجع بازی: چالش روزانه و پاداش روزانه هر شب با تغییر تاریخ تازه می‌شوند (به وقت جهانی؛ حدود ۳:۳۰ بامداد به وقت ایران). اگر ساعت یا تاریخ گوشی دستکاری شود، بازی آن را با لنگر زمانی سخت‌افزاری تشخیص می‌دهد و در آن روز پاداش دوباره پرداخت نمی‌شود؛ با ساعت درست، همه‌چیز عادی ادامه می‌یابد.",
+                        fontSize = 11.sp,
                         color = Color(0xFFE2E8F0),
                     )
                 }
