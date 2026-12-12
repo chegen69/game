@@ -179,16 +179,6 @@ class LevelRepository(private val context: Context) {
 
     fun getLexiconMap(): Map<String, LexiconEntry> = lexiconByNorm
 
-    fun getDailyChallengeLevel(dateKey: String): LevelDefinition {
-        val hash = fnv1a32(dateKey) and 0x7FFFFFFF
-        val index = 500 + (hash % 1500)
-        val base = getLevel(index)
-        return base.copy(
-            id = 9000 + (hash % 999),
-            rewardCoins = GameEconomyConstants.DAILY_CHALLENGE_COINS,
-        )
-    }
-
     fun getDailyProverb(dateKey: String): DailyProverb {
         if (proverbs.isEmpty()) {
             return DailyProverb(

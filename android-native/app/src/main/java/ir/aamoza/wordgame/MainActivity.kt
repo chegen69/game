@@ -26,7 +26,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.aamoza.wordgame.ui.components.AamozaEmblem
 import ir.aamoza.wordgame.ui.components.PersianPalaceBackdrop
 import ir.aamoza.wordgame.ui.screens.ChapterMapScreen
-import ir.aamoza.wordgame.ui.screens.DailyChallengeModal
 import ir.aamoza.wordgame.ui.screens.GamePlayScreen
 import ir.aamoza.wordgame.ui.screens.PauseModal
 import ir.aamoza.wordgame.ui.screens.ProfileModal
@@ -34,6 +33,7 @@ import ir.aamoza.wordgame.ui.screens.SettingsModal
 import ir.aamoza.wordgame.ui.screens.ShopModal
 import ir.aamoza.wordgame.ui.screens.TitleScreen
 import ir.aamoza.wordgame.ui.screens.VictoryModal
+import ir.aamoza.wordgame.ui.screens.WeeklyRewardModal
 import ir.aamoza.wordgame.ui.theme.AamozaTheme
 import ir.aamoza.wordgame.ui.theme.ErrorBorder
 import ir.aamoza.wordgame.ui.theme.WarmGoldText
@@ -123,10 +123,10 @@ class MainActivity : ComponentActivity() {
                                     musicEnabled = state.audioSettings.musicEnabled,
                                     onToggleMusic = viewModel::toggleMusic,
                                     onStartContinue = {
-                                        viewModel.startOrContinueLevel(state.snapshot.unlockedLevel, isDaily = false)
+                                        viewModel.startOrContinueLevel(state.snapshot.unlockedLevel)
                                     },
                                     onOpenChapters = viewModel::openChapters,
-                                    onOpenDaily = { viewModel.openModal(ActiveModal.DAILY) },
+                                    onOpenWeekly = { viewModel.openModal(ActiveModal.WEEKLY) },
                                     onOpenShop = { viewModel.openModal(ActiveModal.SHOP) },
                                     onOpenProfile = { viewModel.openModal(ActiveModal.PROFILE) },
                                     onOpenSettings = { viewModel.openModal(ActiveModal.SETTINGS) },
@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
                                     chapters = state.chapters,
                                     snapshot = state.snapshot,
                                     onSelectLevel = { lvlId ->
-                                        viewModel.startOrContinueLevel(lvlId, isDaily = false)
+                                        viewModel.startOrContinueLevel(lvlId)
                                     },
                                     onBack = viewModel::goHome,
                                     onButtonClickSound = viewModel::playClickSound,
@@ -168,13 +168,13 @@ class MainActivity : ComponentActivity() {
                                     summary = summary,
                                     adGatewayLabel = state.adGatewayInfo.second,
                                     statusMessage = state.modalMessage,
-                                    onWatchRewardedAd = { act -> viewModel.watchRewardedAd(act) },
+                                    adsRemainingToday = state.snapshot.adsRemainingToday,
+                                    isRewardDoubled = state.levelRewardDoubled,
+                                    onDoubleReward = { act ->
+                                        viewModel.watchAdToDoubleReward(act, summary.earnedCoins)
+                                    },
                                     onNextLevel = {
-                                        if (summary.isDaily) {
-                                            viewModel.goHome()
-                                        } else {
-                                            viewModel.startOrContinueLevel(viewModel.getNextLevelId(), isDaily = false)
-                                        }
+                                        viewModel.startOrContinueLevel(viewModel.getNextLevelId())
                                     },
                                     onBackHome = viewModel::goHome,
                                 )
@@ -191,15 +191,12 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        ActiveModal.DAILY -> {
-                            DailyChallengeModal(
+                        ActiveModal.WEEKLY -> {
+                            WeeklyRewardModal(
                                 snapshot = state.snapshot,
-                                dailyDateKey = state.dailyDateKey,
+                                todayDateKey = state.todayDateKey,
                                 proverb = state.dailyProverb,
                                 statusMessage = state.modalMessage,
-                                onStartDaily = {
-                                    viewModel.startOrContinueLevel(state.snapshot.unlockedLevel, isDaily = true)
-                                },
                                 onClaimWeekly = viewModel::claimWeeklyReward,
                                 onClose = viewModel::closeModal,
                             )
