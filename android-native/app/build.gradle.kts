@@ -14,8 +14,8 @@ android {
         applicationId = "ir.aamoza.wordgame"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "2.0.0-native"
+        versionCode = 2
+        versionName = "2.1.0-native"
 
         buildConfigField("String", "TAPSELL_APP_KEY", "\"bhcnietoggiogcmdtfbinleflqjmfmaksmjqnpntkekmrqtkgejrtjbtlmkdtgtlamqikf\"")
         buildConfigField("String", "TAPSELL_REWARDED_ZONE_ID", "\"6b1bde4eda8c833898316d03\"")
@@ -40,12 +40,19 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             buildConfigField("boolean", "ALLOW_PREVIEW_PURCHASE", "true")
             buildConfigField("String", "STORE_FLAVOR", "\"debug\"")
+            // Official Tapsell Plus TEST credentials so test builds actually show ads.
+            // (Tapsell docs: test requires non-Iranian IP, and the ad shows on the second request
+            //  after restarting the app once. Release keeps the production key below.)
+            buildConfigField("String", "TAPSELL_APP_KEY", "\"alsoatsrtrotpqacegkehkaiieckldhrgsbspqtgqnbrrfccrtbdomgjtahflchkqtqosa\"")
+            buildConfigField("String", "TAPSELL_REWARDED_ZONE_ID", "\"5cfaa802e8d17f0001ffb28e\"")
         }
         release {
             isMinifyEnabled = false
             isShrinkResources = false
             buildConfigField("boolean", "ALLOW_PREVIEW_PURCHASE", "false")
             buildConfigField("String", "STORE_FLAVOR", "\"bazaar\"")
+            buildConfigField("String", "TAPSELL_APP_KEY", "\"bhcnietoggiogcmdtfbinleflqjmfmaksmjqnpntkekmrqtkgejrtjbtlmkdtgtlamqikf\"")
+            buildConfigField("String", "TAPSELL_REWARDED_ZONE_ID", "\"6b1bde4eda8c833898316d03\"")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

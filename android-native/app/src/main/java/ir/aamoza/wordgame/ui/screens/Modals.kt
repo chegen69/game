@@ -617,6 +617,7 @@ fun ShopModal(
     providerInfo: Pair<StoreMarket, String>,
     adGatewayInfo: Pair<Boolean, String>,
     statusMessage: String?,
+    isAdLoading: Boolean = false,
     onWatchRewardedAd: (Activity?) -> Unit,
     onBuyPack: (Activity?, StorePackId) -> Unit,
     onClose: () -> Unit,
@@ -677,6 +678,13 @@ fun ShopModal(
                         fontSize = 11.sp,
                         color = SlateText,
                     )
+                    if (isAdLoading) {
+                        Text(
+                            text = "در حال آماده‌سازی تبلیغ؛ لطفاً چند لحظه صبر کنید…",
+                            fontSize = 10.sp,
+                            color = MintCyan,
+                        )
+                    }
                     Text(
                         text = adGatewayInfo.second,
                         fontSize = 10.sp,
@@ -688,14 +696,19 @@ fun ShopModal(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF16A34A))
-                        .alpha(if (snapshot.adsRemainingToday > 0) 1f else 0.45f)
-                        .clickable(enabled = snapshot.adsRemainingToday > 0) {
+                        .background(if (isAdLoading) Color(0xFF166534) else Color(0xFF16A34A))
+                        .alpha(if (snapshot.adsRemainingToday > 0 || isAdLoading) 1f else 0.45f)
+                        .clickable(enabled = snapshot.adsRemainingToday > 0 && !isAdLoading) {
                             onWatchRewardedAd(activity)
                         }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
-                    Text("تماشا", fontSize = 12.sp, fontWeight = FontWeight.Black, color = Color.White)
+                    Text(
+                        if (isAdLoading) "در حال دریافت…" else "تماشا",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White,
+                    )
                 }
             }
         }

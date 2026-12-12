@@ -186,7 +186,7 @@ fun LetterWheel(
 
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color(0x5714B8A6), NavyCard.copy(alpha = 0.94f), DeepNavy),
+                        colors = listOf(Color(0xFF151515), Color(0xFF0C0C0C), Color(0xFF050505)),
                         center = Offset(c.x, c.y * 0.72f),
                         radius = r,
                     ),
@@ -260,9 +260,10 @@ fun LetterWheel(
                 val bg = if (isSelected) {
                     Brush.verticalGradient(listOf(GoldBright, Color(0xFFD97706)))
                 } else {
-                    Brush.verticalGradient(listOf(ParchmentTop, ParchmentBottom))
+                    Brush.verticalGradient(listOf(Color(0xFF232323), Color(0xFF0F0F0F)))
                 }
-                val borderColor = if (isSelected) Color(0xFFFFFBEB) else Color(0xFFD97706).copy(alpha = 0.85f)
+                val borderColor = if (isSelected) Color(0xFFFFFBEB) else Color(0xFFD97706).copy(alpha = 0.65f)
+                val textColor = if (isSelected) NavyCard else Color(0xFFF5F5F4)
 
                 Box(
                     contentAlignment = Alignment.Center,
@@ -284,7 +285,7 @@ fun LetterWheel(
                         text = letter,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Black,
-                        color = NavyCard,
+                        color = textColor,
                     )
                 }
             }

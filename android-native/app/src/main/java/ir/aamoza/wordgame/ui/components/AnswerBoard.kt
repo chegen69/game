@@ -68,7 +68,7 @@ fun AnswerBoard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(NavyCard.copy(alpha = 0.78f))
+            .background(Color(0xFF0A0A0A))
             .border(1.dp, GoldAmber.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
             .padding(horizontal = 10.dp, vertical = 10.dp),
     ) {
@@ -233,16 +233,16 @@ private fun AnswerTile(
 
     val shape = RoundedCornerShape(cornerRadius)
     val bgBrush = when {
-        isSolved -> Brush.verticalGradient(listOf(Color(0xFFFFFBEA), ParchmentBottom))
+        isSolved -> Brush.verticalGradient(listOf(Color(0xFF232323), Color(0xFF141414)))
         isHintRevealed -> Brush.verticalGradient(listOf(Color(0xFFFBE29A), WarmGoldText.copy(alpha = 0.85f)))
-        else -> Brush.verticalGradient(listOf(Color(0xFF07162E), Color(0xFF07162E)))
+        else -> Brush.verticalGradient(listOf(Color(0xFF151515), Color(0xFF151515)))
     }
     val borderColor = when {
         isSolved || isHintRevealed -> GoldAmber
         else -> Turquoise.copy(alpha = 0.55f)
     }
     val textColor = when {
-        isSolved -> Color(0xFF1A1206)
+        isSolved -> Color(0xFFF5F5F4)
         isHintRevealed -> Color(0xFF4E2600)
         else -> Color.Transparent
     }

@@ -80,6 +80,7 @@ data class AamozaUiState(
     val isBusyHint: Boolean = false,
     val purchaseProviderInfo: Pair<StoreMarket, String> = StoreMarket.BAZAAR to "",
     val adGatewayInfo: Pair<Boolean, String> = false to "",
+    val isAdLoading: Boolean = false,
     val tamperMessage: String? = null,
 )
 
@@ -575,7 +576,7 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(modalMessage = null) }
+            _uiState.update { it.copy(modalMessage = null, isAdLoading = true) }
             when (val outcome = container.rewardedAdRepository.requestAndShowRewardedAd(activity)) {
                 is RewardedAdClaimOutcome.Granted -> {
                     container.soundEngine.playCoinReward()
@@ -590,6 +591,7 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                     _uiState.update { it.copy(modalMessage = outcome.message) }
                 }
             }
+            _uiState.update { it.copy(isAdLoading = false) }
         }
     }
 
