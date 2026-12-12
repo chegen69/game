@@ -32,7 +32,7 @@ import java.util.UUID
 
 enum class ScreenRoute { TITLE, CHAPTERS, PLAYING }
 
-enum class ActiveModal { NONE, PAUSE, VICTORY, DAILY, SHOP, PROFILE, SETTINGS }
+enum class ActiveModal { NONE, PAUSE, VICTORY, WEEKLY, SHOP, PROFILE, SETTINGS }
 
 enum class FeedbackTone { SUCCESS, BONUS, ERROR, INFO }
 
@@ -47,7 +47,6 @@ data class VictorySummary(
     val stars: Int,
     val bonusCount: Int,
     val bestCombo: Int,
-    val isDaily: Boolean,
     val proverb: DailyProverb,
 )
 
@@ -60,8 +59,7 @@ data class AamozaUiState(
     val activeModal: ActiveModal = ActiveModal.NONE,
     val currentLevel: LevelDefinition? = null,
     val currentChapter: ChapterDefinition? = null,
-    val isDailyChallenge: Boolean = false,
-    val dailyDateKey: String = "",
+    val todayDateKey: String = "",
     val dailyProverb: DailyProverb = DailyProverb("", "", ""),
     val wheelLetters: List<String> = emptyList(),
     val foundAnswers: List<String> = emptyList(),
@@ -78,9 +76,10 @@ data class AamozaUiState(
     val modalMessage: String? = null,
     val isSubmittingComplete: Boolean = false,
     val isBusyHint: Boolean = false,
+    val isAdLoading: Boolean = false,
+    val levelRewardDoubled: Boolean = false,
     val purchaseProviderInfo: Pair<StoreMarket, String> = StoreMarket.BAZAAR to "",
     val adGatewayInfo: Pair<Boolean, String> = false to "",
-    val isAdLoading: Boolean = false,
     val tamperMessage: String? = null,
 )
 
@@ -118,7 +117,7 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                         chapters = container.levelRepository.getChapters(),
                         currentLevel = level,
                         currentChapter = chapter,
-                        dailyDateKey = dateKey,
+                        todayDateKey = dateKey,
                         dailyProverb = proverb,
                         purchaseProviderInfo = container.purchaseRepository.getProviderInfo(),
                         adGatewayInfo = container.rewardedAdRepository.getGatewayInfo(),
@@ -137,18 +136,14 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun startOrContinueLevel(levelId: Int, isDaily: Boolean = false) {
+    fun startOrContinueLevel(levelId: Int) {
         viewModelScope.launch {
             container.soundEngine.playButtonClick()
             container.soundEngine.startBackgroundMusic()
             val today = container.playerRepository.getTrustedDateKey()
-            val level = if (isDaily) {
-                container.levelRepository.getDailyChallengeLevel(today)
-            } else {
-                container.levelRepository.getLevel(levelId)
-            }
+            val level = container.levelRepository.getLevel(levelId)
             val chapter = container.levelRepository.getChapterForLevel(level.id)
-            val saved = container.playerRepository.loadSavedPuzzleState(level.id, isDaily, today)
+            val saved = container.playerRepository.loadSavedPuzzleState(level.id, false, "")
 
             completionNonce = UUID.randomUUID().toString()
 
@@ -158,8 +153,6 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                     activeModal = ActiveModal.NONE,
                     currentLevel = level,
                     currentChapter = chapter,
-                    isDailyChallenge = isDaily,
-                    dailyDateKey = today,
                     dailyProverb = container.levelRepository.getDailyProverb(today),
                     wheelLetters = level.letters,
                     foundAnswers = saved?.foundAnswers ?: emptyList(),
@@ -173,6 +166,7 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                     feedback = null,
                     victorySummary = null,
                     isSubmittingComplete = false,
+                    levelRewardDoubled = false,
                 )
             }
         }
@@ -183,7 +177,7 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
         val level = state.currentLevel ?: return
         viewModelScope.launch {
             container.soundEngine.playButtonClick()
-            container.playerRepository.clearActivePuzzleState(level.id, state.isDailyChallenge, state.dailyDateKey)
+            container.playerRepository.clearActivePuzzleState(level.id, false, "")
             completionNonce = UUID.randomUUID().toString()
             _uiState.update {
                 it.copy(
@@ -283,8 +277,8 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
 
                 val progress = ActivePuzzleProgress(
                     levelId = level.id,
-                    isDaily = state.isDailyChallenge,
-                    dailyDateKey = state.dailyDateKey,
+                    isDaily = false,
+                    dailyDateKey = "",
                     foundAnswers = nextAnswers,
                     foundBonusWords = state.foundBonusWords,
                     revealedLetters = state.revealedLetters,
@@ -323,8 +317,8 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                 viewModelScope.launch {
                     val progress = ActivePuzzleProgress(
                         levelId = level.id,
-                        isDaily = state.isDailyChallenge,
-                        dailyDateKey = state.dailyDateKey,
+                        isDaily = false,
+                        dailyDateKey = "",
                         foundAnswers = state.foundAnswers,
                         foundBonusWords = nextBonus,
                         revealedLetters = state.revealedLetters,
@@ -337,8 +331,8 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                         container.playerRepository.grantBonusWord(
                             levelId = level.id,
                             word = outcome.matchedWord,
-                            isDaily = state.isDailyChallenge,
-                            dailyDateKey = state.dailyDateKey,
+                            isDaily = false,
+                            dailyDateKey = "",
                             currentBonusCountInLevel = state.foundBonusWords.size,
                         )
                     }.onSuccess { (awarded, snap) ->
@@ -393,8 +387,8 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                         levelId = level.id,
                         foundAnswers = state.foundAnswers,
                         revealedIndices = state.revealedLetters,
-                        isDaily = state.isDailyChallenge,
-                        dailyDateKey = state.dailyDateKey,
+                        isDaily = false,
+                        dailyDateKey = "",
                     )
                 ) {
                     is HintExecutionResult.Shuffled -> {
@@ -425,8 +419,8 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                         container.playerRepository.saveActivePuzzleState(
                             ActivePuzzleProgress(
                                 levelId = level.id,
-                                isDaily = state.isDailyChallenge,
-                                dailyDateKey = state.dailyDateKey,
+                                isDaily = false,
+                                dailyDateKey = "",
                                 foundAnswers = state.foundAnswers,
                                 foundBonusWords = state.foundBonusWords,
                                 revealedLetters = updatedMap,
@@ -457,8 +451,8 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                         container.playerRepository.saveActivePuzzleState(
                             ActivePuzzleProgress(
                                 levelId = level.id,
-                                isDaily = state.isDailyChallenge,
-                                dailyDateKey = state.dailyDateKey,
+                                isDaily = false,
+                                dailyDateKey = "",
                                 foundAnswers = nextAnswers,
                                 foundBonusWords = state.foundBonusWords,
                                 revealedLetters = state.revealedLetters,
@@ -499,8 +493,8 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                 levelId = level.id,
                 foundAnswers = finalAnswers,
                 hintsUsed = hintsUsed,
-                isDaily = state.isDailyChallenge,
-                dailyDateKey = state.dailyDateKey,
+                isDaily = false,
+                dailyDateKey = "",
                 completionNonce = completionNonce,
             )
             delay(400L)
@@ -515,7 +509,6 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                         stars = res.stars,
                         bonusCount = bonusCount,
                         bestCombo = bestCombo,
-                        isDaily = state.isDailyChallenge,
                         proverb = state.dailyProverb,
                     ),
                 )
@@ -584,6 +577,33 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                         it.copy(
                             snapshot = outcome.snapshot,
                             modalMessage = "+${PersianText.toPersianDigits(outcome.awardedCoins)} سکه جایزه به حساب شما اضافه شد!",
+                        )
+                    }
+                }
+                is RewardedAdClaimOutcome.Rejected -> {
+                    _uiState.update { it.copy(modalMessage = outcome.message) }
+                }
+            }
+            _uiState.update { it.copy(isAdLoading = false) }
+        }
+    }
+
+    fun watchAdToDoubleReward(activity: Activity?, earnedCoins: Int) {
+        if (activity == null) {
+            _uiState.update { it.copy(modalMessage = "امکان باز کردن تبلیغ در این پنجره وجود ندارد.") }
+            return
+        }
+        if (_uiState.value.levelRewardDoubled || earnedCoins <= 0) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(modalMessage = null, isAdLoading = true) }
+            when (val outcome = container.rewardedAdRepository.requestAndShowRewardedAd(activity, rewardOverride = earnedCoins)) {
+                is RewardedAdClaimOutcome.Granted -> {
+                    container.soundEngine.playCoinReward()
+                    _uiState.update {
+                        it.copy(
+                            snapshot = outcome.snapshot,
+                            levelRewardDoubled = true,
+                            modalMessage = "جایزه مرحله دو برابر شد! (+${PersianText.toPersianDigits(outcome.awardedCoins)} سکه)",
                         )
                     }
                 }

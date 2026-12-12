@@ -136,7 +136,6 @@ object GameEconomyConstants {
     const val INITIAL_COINS = 120
     const val REPLAY_LEVEL_COINS = 10
     const val LEVEL_CLEAR_COINS = 10
-    const val DAILY_CHALLENGE_COINS = 65
     const val BONUS_WORD_COINS = 3
     const val MAX_BONUS_WORDS_PER_LEVEL = 15
     const val DEFAULT_REWARDED_AD_COINS = 15

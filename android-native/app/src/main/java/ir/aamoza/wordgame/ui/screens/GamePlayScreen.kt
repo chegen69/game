@@ -142,7 +142,7 @@ fun GamePlayScreen(
                     .padding(horizontal = 8.dp),
             ) {
                 Text(
-                    text = if (state.isDailyChallenge) "چالش روزانه" else "مرحله ${PersianText.toPersianDigits(level.id)}",
+                    text = "مرحله ${PersianText.toPersianDigits(level.id)}",
                     fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = IvoryText,
@@ -150,11 +150,7 @@ fun GamePlayScreen(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = if (state.isDailyChallenge) {
-                        "پاداش ویژه ۶۵ سکه"
-                    } else {
-                        "${chapter?.title ?: ""} · ${level.difficulty}"
-                    },
+                    text = "${chapter?.title ?: ""} · ${level.difficulty}",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     color = SoftAqua,

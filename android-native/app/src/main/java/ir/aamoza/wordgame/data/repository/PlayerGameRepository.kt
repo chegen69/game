@@ -213,7 +213,7 @@ class PlayerGameRepository(
     ): Pair<Int, PlayerSnapshot> = txMutex.withLock {
         withContext(Dispatchers.IO) {
             val today = getTrustedDateKey()
-            val level = if (isDaily) levelRepository.getDailyChallengeLevel(dailyDateKey) else levelRepository.getLevel(levelId)
+            val level = levelRepository.getLevel(levelId)
             val norm = PersianText.normalizePersian(word)
             val lexicon = levelRepository.getLexiconMap()
 
@@ -269,7 +269,7 @@ class PlayerGameRepository(
             val currentCoins = sealedCoins.get()
             require(currentCoins >= hintType.cost) { "سکه کافی ندارید." }
 
-            val level = if (isDaily) levelRepository.getDailyChallengeLevel(dailyDateKey) else levelRepository.getLevel(levelId)
+            val level = levelRepository.getLevel(levelId)
             val foundSet = foundAnswers.map { PersianText.normalizePersian(it) }.toSet()
 
             if (hintType == HintType.SHUFFLE) {
@@ -354,7 +354,7 @@ class PlayerGameRepository(
             val nonceKey = "lvl:${if (isDaily) "d:$dailyDateKey" else levelId}:$completionNonce"
             require(!dao.isNonceUsed(nonceKey)) { "درخواست تکراری شناسایی شد." }
 
-            val level = if (isDaily) levelRepository.getDailyChallengeLevel(dailyDateKey) else levelRepository.getLevel(levelId)
+            val level = levelRepository.getLevel(levelId)
             val submittedNorm = foundAnswers.map { PersianText.normalizePersian(it) }.toSet()
             val allMatched = level.answers.all { submittedNorm.contains(PersianText.normalizePersian(it)) }
             require(allMatched) { "تمام واژه‌های مرحله هنوز پیدا نشده‌اند." }

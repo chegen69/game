@@ -1,6 +1,8 @@
 package ir.aamoza.wordgame.data.repository
 
 import android.app.Activity
+import android.os.Handler
+import android.os.Looper
 import ir.aamoza.wordgame.domain.model.GameEconomyConstants
 import ir.aamoza.wordgame.domain.model.PlayerSnapshot
 import ir.aamoza.wordgame.security.SessionManager
@@ -67,6 +69,8 @@ class TapsellPlusRewardedAdGateway : RewardedAdGateway {
         }
 
         val terminal = AtomicBoolean(false)
+        val rewardConfirmed = AtomicBoolean(false)
+        val mainHandler = Handler(Looper.getMainLooper())
         fun finish(result: RewardedAdShowResult) {
             if (terminal.compareAndSet(false, true) && continuation.isActive) {
                 continuation.resume(result)
@@ -94,17 +98,26 @@ class TapsellPlusRewardedAdGateway : RewardedAdGateway {
                             override fun onOpened(adModel: TapsellPlusAdModel) = Unit
 
                             override fun onClosed(adModel: TapsellPlusAdModel) {
-                                finish(
-                                    RewardedAdShowResult(
-                                        adSessionNonce,
-                                        false,
-                                        responseId,
-                                        "تبلیغ بدون دریافت تأیید پاداش بسته شد."
-                                    )
-                                )
+                                if (rewardConfirmed.get()) {
+                                    // Video watched to the end and reward already verified: closing grants the prize.
+                                    finish(RewardedAdShowResult(adSessionNonce, true, responseId))
+                                } else {
+                                    // Some networks fire onRewarded just after onClosed; allow a short grace window.
+                                    mainHandler.postDelayed({
+                                        finish(
+                                            RewardedAdShowResult(
+                                                adSessionNonce,
+                                                rewardConfirmed.get(),
+                                                responseId,
+                                                if (rewardConfirmed.get()) null else "تبلیغ بسته شد و تأیید پاداش از شبکه دریافت نشد.",
+                                            )
+                                        )
+                                    }, 800L)
+                                }
                             }
 
                             override fun onRewarded(adModel: TapsellPlusAdModel) {
+                                rewardConfirmed.set(true)
                                 finish(RewardedAdShowResult(adSessionNonce, true, responseId))
                             }
 
@@ -112,9 +125,9 @@ class TapsellPlusRewardedAdGateway : RewardedAdGateway {
                                 finish(
                                     RewardedAdShowResult(
                                         adSessionNonce,
-                                        false,
+                                        rewardConfirmed.get(),
                                         responseId,
-                                        describeTapsellError(errorModel.toString())
+                                        if (rewardConfirmed.get()) null else describeTapsellError(errorModel.toString()),
                                     )
                                 )
                             }
@@ -186,7 +199,12 @@ class RewardedAdRepository(
         if (adGateway.isSdkConfigured()) adGateway.prepareRewardedAd(defaultPlacementId)
     }
 
-    suspend fun requestAndShowRewardedAd(activity: Activity): RewardedAdClaimOutcome = adMutex.withLock {
+    /**
+     * Enforces an active session, daily quota, single-use nonce/receipt, and SDK-confirmed reward.
+     * Grants [rewardOverride] coins when supplied (level-reward doubling); otherwise the fixed
+     * [GameEconomyConstants.DEFAULT_REWARDED_AD_COINS] amount per verified view.
+     */
+    suspend fun requestAndShowRewardedAd(activity: Activity, rewardOverride: Int? = null): RewardedAdClaimOutcome = adMutex.withLock {
         val session = sessionManager.getOrRenewSession()
         if (!sessionManager.isSessionValid(session.sessionId)) {
             return RewardedAdClaimOutcome.Rejected("نشست کاربری منقضی شده است.")
@@ -241,7 +259,7 @@ class RewardedAdRepository(
         } else {
             requestNonce
         }
-        val awardedCoins = rewardCoins().coerceIn(1, 100)
+        val awardedCoins = (rewardOverride ?: rewardCoins()).coerceIn(1, 500)
 
         return try {
             val today = gameRepository.getTrustedDateKey()

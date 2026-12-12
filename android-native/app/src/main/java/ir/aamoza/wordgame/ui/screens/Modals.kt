@@ -155,7 +155,9 @@ fun VictoryModal(
     summary: VictorySummary,
     adGatewayLabel: String,
     statusMessage: String?,
-    onWatchRewardedAd: (Activity?) -> Unit,
+    adsRemainingToday: Int,
+    isRewardDoubled: Boolean,
+    onDoubleReward: (Activity?) -> Unit,
     onNextLevel: () -> Unit,
     onBackHome: () -> Unit,
 ) {
@@ -189,11 +191,7 @@ fun VictoryModal(
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            text = if (summary.isDaily) {
-                "چالش روزانه با موفقیت کامل شد"
-            } else {
-                "مرحله ${PersianText.toPersianDigits(summary.levelId)} را با موفقیت گذراندید"
-            },
+            text = "مرحله ${PersianText.toPersianDigits(summary.levelId)} را با موفقیت گذراندید",
             fontSize = 13.sp,
             color = Color(0xFFE2E8F0),
             textAlign = TextAlign.Center,
@@ -286,7 +284,7 @@ fun VictoryModal(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        val isFinalLevel = !summary.isDaily && summary.levelId >= GameEconomyConstants.TOTAL_LEVELS
+        val isFinalLevel = summary.levelId >= GameEconomyConstants.TOTAL_LEVELS
         Row(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
@@ -301,18 +299,14 @@ fun VictoryModal(
             Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
             Spacer(modifier = Modifier.size(6.dp))
             Text(
-                text = when {
-                    summary.isDaily -> "بازگشت به خانه"
-                    isFinalLevel -> "پایان افتخارآمیز ماجراجویی"
-                    else -> "ادامه به مرحله بعد"
-                },
+                text = if (isFinalLevel) "پایان افتخارآمیز ماجراجویی" else "ادامه به مرحله بعد",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Black,
                 color = Color.White,
             )
         }
 
-        if (!summary.isDaily && !isFinalLevel) {
+        if (!isFinalLevel) {
             Spacer(modifier = Modifier.height(8.dp))
             Box(
                 contentAlignment = Alignment.Center,
@@ -328,7 +322,7 @@ fun VictoryModal(
             }
         }
 
-        if (!summary.isDaily && !isFinalLevel) {
+        if (!isFinalLevel) {
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -344,14 +338,19 @@ fun VictoryModal(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Default.Videocam, contentDescription = null, tint = MintCyan, modifier = Modifier.size(15.dp))
                         Text(
-                            "ویدیوی جایزه‌دار",
+                            "جایزه دو برابر با دیدن تبلیغ",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = MintCyan,
                         )
                     }
                     Text(
-                        text = "+${PersianText.toPersianDigits(GameEconomyConstants.DEFAULT_REWARDED_AD_COINS)} سکه رایگان${if (adGatewayLabel.isNotBlank()) " · $adGatewayLabel" else ""}",
+                        text = "+${PersianText.toPersianDigits(summary.earnedCoins)} سکه دیگر${if (adGatewayLabel.isNotBlank()) " · $adGatewayLabel" else ""}",
+                        fontSize = 10.sp,
+                        color = SlateText,
+                    )
+                    Text(
+                        text = "تبلیغ امروز: ${PersianText.toPersianDigits((GameEconomyConstants.DEFAULT_DAILY_AD_LIMIT - adsRemainingToday).coerceAtLeast(0))} از ${PersianText.toPersianDigits(GameEconomyConstants.DEFAULT_DAILY_AD_LIMIT)}",
                         fontSize = 10.sp,
                         color = SlateText,
                     )
@@ -360,11 +359,16 @@ fun VictoryModal(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF16A34A))
-                        .clickable { onWatchRewardedAd(activity) }
+                        .background(if (isRewardDoubled) Color(0xFF14532D) else Color(0xFF16A34A))
+                        .clickable(enabled = !isRewardDoubled) { onDoubleReward(activity) }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
-                    Text("تماشا", fontSize = 12.sp, fontWeight = FontWeight.Black, color = Color.White)
+                    Text(
+                        if (isRewardDoubled) "دو برابر شد ✓" else "تماشا",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White,
+                    )
                 }
             }
         }
@@ -454,20 +458,18 @@ private fun PauseItemButton(icon: ImageVector, label: String, onClick: () -> Uni
 }
 
 @Composable
-fun DailyChallengeModal(
+fun WeeklyRewardModal(
     snapshot: PlayerSnapshot,
-    dailyDateKey: String,
+    todayDateKey: String,
     proverb: DailyProverb,
     statusMessage: String?,
-    onStartDaily: () -> Unit,
     onClaimWeekly: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val alreadyDoneDaily = snapshot.dailyChallengesCompleted.contains(dailyDateKey)
-    val alreadyClaimedToday = snapshot.lastWeeklyClaimDate == dailyDateKey
+    val alreadyClaimedToday = snapshot.lastWeeklyClaimDate == todayDateKey
 
     ModalFrame(onDismiss = onClose) {
-        ModalHeader("چالش روزانه", Icons.Default.CalendarMonth, Color(0xFF2DD4BF), onClose)
+        ModalHeader("پاداش حضور هفتگی", Icons.Default.CalendarMonth, Color(0xFF2DD4BF), onClose)
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -481,7 +483,7 @@ fun DailyChallengeModal(
             TreasureChestBadge(size = 64.dp)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "هر روز یک معمای ویژه — جدا از ۵۰۰۰ مرحله اصلی؛ شمار مراحل شما را جلو نمی‌برد.",
+                text = "هر روز وارد شوید و پاداش روزتان را بگیرید؛ جمع هفته کامل ۶۹۵ سکه است.",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = IvoryText,
@@ -489,29 +491,11 @@ fun DailyChallengeModal(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "نخستین بردِ هر روز: ۶۵ سکه. بازی مجدد در همان روز فقط ۱۰ سکه دارد (مثل تکرار مراحل عادی). با عوض‌شدن تاریخ، پازل تازه و جایزه تازه می‌آید.",
+                text = "با عوض‌شدن تاریخ (حدود ۳:۳۰ بامداد به وقت ایران) پاداش روز بعد فعال می‌شود.",
                 fontSize = 11.sp,
                 color = SlateText,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(10.dp))
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Brush.verticalGradient(listOf(EmeraldBright, EmeraldDeep)))
-                    .border(1.dp, GoldCream, RoundedCornerShape(12.dp))
-                    .clickable(onClick = onStartDaily),
-            ) {
-                Text(
-                    text = if (alreadyDoneDaily) "بازی مجدد چالش امروز" else "شروع چالش امروز",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Black,
-                    color = Color.White,
-                )
-            }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -1102,7 +1086,7 @@ fun SettingsModal(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        "تاریخ و ساعت مرجع بازی: چالش روزانه و پاداش روزانه هر شب با تغییر تاریخ تازه می‌شوند (به وقت جهانی؛ حدود ۳:۳۰ بامداد به وقت ایران). اگر ساعت یا تاریخ گوشی دستکاری شود، بازی آن را با لنگر زمانی سخت‌افزاری تشخیص می‌دهد و در آن روز پاداش دوباره پرداخت نمی‌شود؛ با ساعت درست، همه‌چیز عادی ادامه می‌یابد.",
+                        "تاریخ و ساعت مرجع بازی: پاداش حضور روزانه هر شب با تغییر تاریخ تازه می‌شود (به وقت جهانی؛ حدود ۳:۳۰ بامداد به وقت ایران). اگر ساعت یا تاریخ گوشی دستکاری شود، بازی آن را با لنگر زمانی سخت‌افزاری تشخیص می‌دهد و در آن روز پاداش دوباره پرداخت نمی‌شود؛ با ساعت درست، همه‌چیز عادی ادامه می‌یابد.",
                         fontSize = 11.sp,
                         color = Color(0xFFE2E8F0),
                     )

@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
@@ -71,7 +72,7 @@ fun TitleScreen(
     onToggleMusic: () -> Unit,
     onStartContinue: () -> Unit,
     onOpenChapters: () -> Unit,
-    onOpenDaily: () -> Unit,
+    onOpenWeekly: () -> Unit,
     onOpenShop: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -247,13 +248,13 @@ fun TitleScreen(
                     modifier = Modifier.weight(1f),
                 )
                 MenuTileButton(
-                    icon = Icons.Default.CalendarMonth,
+                    icon = Icons.Default.CardGiftcard,
                     iconTint = Color(0xFF2DD4BF),
-                    label = "چالش روزانه",
+                    label = "پاداش هفتگی",
                     topColor = DeepTeal,
                     bottomColor = Color(0xFF0B2948),
                     borderColor = GoldAmber.copy(alpha = 0.85f),
-                    onClick = onOpenDaily,
+                    onClick = onOpenWeekly,
                     modifier = Modifier.weight(1f),
                 )
             }
