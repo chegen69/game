@@ -211,6 +211,7 @@ class MainActivity : ComponentActivity() {
                                 providerInfo = state.purchaseProviderInfo,
                                 adGatewayInfo = state.adGatewayInfo,
                                 statusMessage = state.modalMessage,
+                                isAdLoading = state.isAdLoading,
                                 onWatchRewardedAd = { act -> viewModel.watchRewardedAd(act) },
                                 onBuyPack = { act, pack -> viewModel.purchasePack(act, pack) },
                                 onClose = viewModel::closeModal,

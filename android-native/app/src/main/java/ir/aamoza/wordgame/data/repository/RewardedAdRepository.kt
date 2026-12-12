@@ -9,7 +9,9 @@ import ir.tapsell.plus.AdShowListener
 import ir.tapsell.plus.TapsellPlus
 import ir.tapsell.plus.model.TapsellPlusAdModel
 import ir.tapsell.plus.model.TapsellPlusErrorModel
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -164,6 +166,9 @@ sealed class RewardedAdClaimOutcome {
  * Enforces an active session, daily quota, single-use nonce/receipt, and SDK-confirmed reward.
  * Rewards a fixed [GameEconomyConstants.DEFAULT_REWARDED_AD_COINS] amount per verified view.
  */
+/** Max wait for Tapsell request+show callback before surfacing a timeout message. */
+private const val AD_REQUEST_TIMEOUT_MS = 25_000L
+
 class RewardedAdRepository(
     private val gameRepository: PlayerGameRepository,
     private val sessionManager: SessionManager,
@@ -200,14 +205,21 @@ class RewardedAdRepository(
         issuedPendingNonces.add(requestNonce)
 
         val showResult = try {
-            val firstAttempt = adGateway.showRewardedAd(activity, defaultPlacementId, requestNonce)
+            val firstAttempt = withTimeout(AD_REQUEST_TIMEOUT_MS) {
+                adGateway.showRewardedAd(activity, defaultPlacementId, requestNonce)
+            }
             if (!firstAttempt.completed && firstAttempt.failureReason?.contains("موجود نیست") == true) {
                 // Transient ad-network "no fill": retry once automatically before failing
                 delay(1500)
-                adGateway.showRewardedAd(activity, defaultPlacementId, requestNonce)
+                withTimeout(AD_REQUEST_TIMEOUT_MS) {
+                    adGateway.showRewardedAd(activity, defaultPlacementId, requestNonce)
+                }
             } else {
                 firstAttempt
             }
+        } catch (err: TimeoutCancellationException) {
+            issuedPendingNonces.remove(requestNonce)
+            return RewardedAdClaimOutcome.Rejected("دریافت تبلیغ بیش از حد طول کشید؛ اینترنت را بررسی کنید و دوباره امتحان کنید.")
         } catch (err: Throwable) {
             issuedPendingNonces.remove(requestNonce)
             return RewardedAdClaimOutcome.Rejected(err.message ?: "خطا در نمایش تبلیغ.")
