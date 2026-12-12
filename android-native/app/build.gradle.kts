@@ -33,6 +33,19 @@ android {
             enableV1Signing = true
             enableV2Signing = true
         }
+        // Dedicated release keystore, provided at build time ONLY via CI secrets /
+        // environment — the keystore itself is never committed to the repository.
+        create("release") {
+            val releaseKeystore = File(rootDir, "release-signing.keystore")
+            if (releaseKeystore.exists()) {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "aamoza_release"
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
+            }
+        }
     }
 
     buildTypes {
@@ -53,6 +66,11 @@ android {
             // production crash traces.
             isMinifyEnabled = true
             isShrinkResources = true
+            // Signed with the dedicated release keystore when CI secrets provide it;
+            // otherwise falls back to an unsigned APK so the pipeline never hard-fails.
+            if (File(rootDir, "release-signing.keystore").exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             buildConfigField("boolean", "ALLOW_PREVIEW_PURCHASE", "false")
             buildConfigField("String", "STORE_FLAVOR", "\"bazaar\"")
             buildConfigField("String", "TAPSELL_APP_KEY", "\"bhcnietoggiogcmdtfbinleflqjmfmaksmjqnpntkekmrqtkgejrtjbtlmkdtgtlamqikf\"")

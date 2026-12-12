@@ -79,34 +79,69 @@ jobs:
           "$AAPT" dump badging "$APK_PATH" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
           "$AAPT" dump badging "$APK_PATH" | grep -Fq "package: name='ir.aamoza.wordgame'"
 
-      - name: Build Release APK (unsigned until release keystore is configured)
+      - name: Decode release signing keystore (from repo secrets)
+        working-directory: .
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android-native/release-signing.keystore
+            echo "Release keystore decoded — assembleRelease will produce a SIGNED APK."
+          else
+            echo "No ANDROID_KEYSTORE_BASE64 secret — release stays unsigned."
+          fi
+
+      - name: Build Release APK (signed when keystore is configured)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease --stacktrace
 
       - name: Verify Release APK
         working-directory: .
         run: |
-          APK_PATH="android-native/app/build/outputs/apk/release/app-release-unsigned.apk"
-          if [ ! -s "$APK_PATH" ]; then
-            echo "ERROR: Expected unsigned release APK was not generated at $APK_PATH"
+          SIGNED="android-native/app/build/outputs/apk/release/app-release.apk"
+          UNSIGNED="android-native/app/build/outputs/apk/release/app-release-unsigned.apk"
+          if [ -s "$SIGNED" ]; then
+            APK_PATH="$SIGNED"
+          elif [ -s "$UNSIGNED" ]; then
+            APK_PATH="$UNSIGNED"
+          else
+            echo "ERROR: Release APK was not generated"
             find android-native/app/build/outputs/apk -maxdepth 3 -type f -print || true
             exit 1
           fi
           ls -lh "$APK_PATH"
           sha256sum "$APK_PATH"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK_PATH" || \
+            echo "NOTE: unsigned build (no keystore secret)"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK_PATH" | \
+            grep -Fq "package: name='ir.aamoza.wordgame'"
+
+      - name: Upload R8 Mapping (for de-obfuscating crash traces)
+        uses: actions/upload-artifact@v4
+        with:
+          name: aamoza-release-r8-mapping
+          path: android-native/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: aamoza-native-release-apk
+          path: |
+            android-native/app/build/outputs/apk/release/app-release.apk
+            android-native/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: aamoza-native-debug-apk
           path: android-native/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload Unsigned Release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: aamoza-native-release-unsigned-apk
-          path: android-native/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 30
 
