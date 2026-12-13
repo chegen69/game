@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import ir.aamoza.wordgame.AppContainer
+import ir.aamoza.wordgame.BuildConfig
 import ir.aamoza.wordgame.data.repository.HintExecutionResult
 import ir.aamoza.wordgame.data.repository.RewardedAdClaimOutcome
 import ir.aamoza.wordgame.domain.engine.PersianText
@@ -138,14 +139,15 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
             } catch (err: Throwable) {
                 // Level/asset load failure or unexpected storage error: keep the game
                 // recoverable instead of crashing — the player can retry bootstrap.
-                // Technical cause (class only, no sensitive detail) is appended so a
-                // player's screenshot is enough to diagnose a recurring failure.
-                val cause = err.cause?.javaClass?.simpleName ?: err.javaClass.simpleName
+                // Version + technical cause (class + short message, no sensitive data)
+                // are shown so a single player screenshot pins down the exact failure.
+                val cause = err.cause ?: err
+                val detail = (cause.message ?: "").take(90)
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         tamperMessage = "بارگذاری فایل‌های بازی ناموفق بود. لطفاً دوباره تلاش کنید؛ اگر مشکل ادامه داشت، نسخه بازی را از مایکت به‌روزرسانی کنید." +
-                            " (کد خطا: $cause)",
+                            " (نسخه ${BuildConfig.VERSION_NAME} — کد خطا: ${cause.javaClass.simpleName}${if (detail.isNotBlank()) ": $detail" else ""})",
                     )
                 }
             }

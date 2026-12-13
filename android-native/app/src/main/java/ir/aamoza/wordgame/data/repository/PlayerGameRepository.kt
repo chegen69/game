@@ -56,14 +56,16 @@ data class WeeklyRewardResult(
 )
 
 class PlayerGameRepository(
-    private val db: AamozaDatabase,
+    private val appContext: android.content.Context,
+    db: AamozaDatabase,
     private val prefsStore: AudioPreferencesStore,
     private val levelRepository: LevelRepository,
     private val integrityGuard: HmacIntegrityGuard,
     private val clockGuard: TrustedClockGuard,
     private val sessionManager: SessionManager,
 ) {
-    private val dao = db.playerDao()
+    private var db: AamozaDatabase = db
+    private var dao = db.playerDao()
     private val txMutex = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -78,29 +80,39 @@ class PlayerGameRepository(
     }
 
     suspend fun initializeOrLoadSnapshot(): PlayerSnapshot = txMutex.withLock {
-        withContext(Dispatchers.IO) {
-            sessionManager.getOrRenewSession()
-            val today = getTrustedDateKey()
-            var player = dao.getPlayerOnce()
-            if (player == null) {
-                player = createSignedDefaultPlayer()
-                dao.upsertPlayer(player)
-                recordTransaction(
-                    delta = player.coins,
-                    balanceAfter = player.coins,
-                    reason = "initial_balance",
-                    referenceId = "init",
-                    nowMs = System.currentTimeMillis(),
-                )
-            } else {
-                // Recoverable integrity check: tampered/restored data is brought back to a
-                // safe state instead of crashing or wiping the player's database.
-                player = recoverPlayerIfTampered(player)
-            }
-            sealedCoins.set(player.coins)
-            sealedUnlocked.set(player.unlockedLevel)
-            toSnapshot(player, today)
+        try {
+            loadOrCreatePlayerInternal()
+        } catch (first: Exception) {
+            // Storage self-heal: a corrupted local database must never wedge the game.
+            // Rebuild it once and retry; a second failure surfaces to the error screen.
+            db = AamozaDatabase.resetInstance(appContext)
+            dao = db.playerDao()
+            loadOrCreatePlayerInternal()
         }
+    }
+
+    private suspend fun loadOrCreatePlayerInternal(): PlayerSnapshot = withContext(Dispatchers.IO) {
+        sessionManager.getOrRenewSession()
+        val today = getTrustedDateKey()
+        var player = dao.getPlayerOnce()
+        if (player == null) {
+            player = createSignedDefaultPlayer()
+            dao.upsertPlayer(player)
+            recordTransaction(
+                delta = player.coins,
+                balanceAfter = player.coins,
+                reason = "initial_balance",
+                referenceId = "init",
+                nowMs = System.currentTimeMillis(),
+            )
+        } else {
+            // Recoverable integrity check: tampered/restored data is brought back to a
+            // safe state instead of crashing or wiping the player's database.
+            player = recoverPlayerIfTampered(player)
+        }
+        sealedCoins.set(player.coins)
+        sealedUnlocked.set(player.unlockedLevel)
+        toSnapshot(player, today)
     }
 
     suspend fun updatePlayerName(rawName: String): PlayerSnapshot = txMutex.withLock {

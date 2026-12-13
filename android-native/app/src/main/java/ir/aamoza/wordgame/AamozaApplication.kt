@@ -14,6 +14,7 @@ import ir.aamoza.wordgame.data.repository.TapsellRuntime
 import ir.aamoza.wordgame.domain.engine.LevelRepository
 import ir.aamoza.wordgame.security.AndroidKeystoreHmacProvider
 import ir.aamoza.wordgame.security.HmacIntegrityGuard
+import ir.aamoza.wordgame.security.ResilientHmacKeyProvider
 import ir.aamoza.wordgame.security.SessionManager
 import ir.aamoza.wordgame.security.TrustedClockGuard
 import ir.tapsell.plus.TapsellPlus
@@ -26,7 +27,14 @@ class AppContainer(app: Application) {
     val prefsStore: AudioPreferencesStore = AudioPreferencesStore(app)
     val levelRepository: LevelRepository = LevelRepository(app)
 
-    val hmacGuard: HmacIntegrityGuard = HmacIntegrityGuard(AndroidKeystoreHmacProvider())
+    val hmacGuard: HmacIntegrityGuard = HmacIntegrityGuard(
+        ResilientHmacKeyProvider(
+            primary = AndroidKeystoreHmacProvider(),
+            // Software fallback (persisted once) keeps startup alive when the
+            // device's AndroidKeyStore misbehaves — integrity recovers to a safe state.
+            fallbackSecretProvider = { prefsStore.getOrCreateHmacFallbackSecretBlocking() },
+        ),
+    )
     val sessionManager: SessionManager = SessionManager(
         elapsedProvider = { SystemClock.elapsedRealtime() },
         wallProvider = { System.currentTimeMillis() },
@@ -43,6 +51,7 @@ class AppContainer(app: Application) {
     )
 
     val playerRepository: PlayerGameRepository = PlayerGameRepository(
+        appContext = app.applicationContext,
         db = database,
         prefsStore = prefsStore,
         levelRepository = levelRepository,

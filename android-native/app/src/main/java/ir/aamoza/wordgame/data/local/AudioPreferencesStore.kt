@@ -14,9 +14,15 @@ import ir.aamoza.wordgame.domain.model.AudioSettings
 import ir.aamoza.wordgame.security.ClockAnchor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.emptyPreferences
 import kotlinx.coroutines.flow.map
 
-private val Context.aamozaDataStore: DataStore<Preferences> by preferencesDataStore(name = "aamoza_prefs")
+private val Context.aamozaDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "aamoza_prefs",
+    // Corrupted prefs file (bad shutdown/storage) must never wedge startup: start clean.
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 class AudioPreferencesStore(private val context: Context) {
 
@@ -32,6 +38,8 @@ class AudioPreferencesStore(private val context: Context) {
         val CLK_HIGHEST_WALL = longPreferencesKey("clk_highest_wall")
         val CLK_BOOT_COUNT = intPreferencesKey("clk_boot_count")
         val CLK_SIGNATURE = stringPreferencesKey("clk_signature")
+
+        val HMAC_FALLBACK_SECRET = stringPreferencesKey("hmac_fallback_secret")
     }
 
     val audioSettingsFlow: Flow<AudioSettings> = context.aamozaDataStore.data.map { prefs ->
@@ -56,8 +64,9 @@ class AudioPreferencesStore(private val context: Context) {
         }
     }
 
+    /** Survivable clock-anchor read: any storage hiccup yields null (fresh anchor) instead of wedging bootstrap. */
     suspend fun getClockAnchor(): ClockAnchor? {
-        val prefs = context.aamozaDataStore.data.first()
+        val prefs = runCatching { context.aamozaDataStore.data.first() }.getOrNull() ?: return null
         val w = prefs[Keys.CLK_ANCHOR_WALL] ?: return null
         val e = prefs[Keys.CLK_ANCHOR_ELAPSED] ?: return null
         val h = prefs[Keys.CLK_HIGHEST_WALL] ?: return null
@@ -67,12 +76,46 @@ class AudioPreferencesStore(private val context: Context) {
     }
 
     suspend fun saveClockAnchor(anchor: ClockAnchor) {
-        context.aamozaDataStore.edit { prefs ->
-            prefs[Keys.CLK_ANCHOR_WALL] = anchor.anchorWallMs
-            prefs[Keys.CLK_ANCHOR_ELAPSED] = anchor.anchorElapsedMs
-            prefs[Keys.CLK_HIGHEST_WALL] = anchor.highestTrustedWallMs
-            prefs[Keys.CLK_BOOT_COUNT] = anchor.bootCount
-            prefs[Keys.CLK_SIGNATURE] = anchor.signature
+        runCatching {
+            context.aamozaDataStore.edit { prefs ->
+                prefs[Keys.CLK_ANCHOR_WALL] = anchor.anchorWallMs
+                prefs[Keys.CLK_ANCHOR_ELAPSED] = anchor.anchorElapsedMs
+                prefs[Keys.CLK_HIGHEST_WALL] = anchor.highestTrustedWallMs
+                prefs[Keys.CLK_BOOT_COUNT] = anchor.bootCount
+                prefs[Keys.CLK_SIGNATURE] = anchor.signature
+            }
         }
     }
+
+    /**
+     * Software HMAC fallback used only when AndroidKeyStore is unavailable on the
+     * device. The secret is generated once and persisted so signatures remain
+     * stable across runs; if even DataStore fails, a fresh secret is returned and
+     * the integrity layer recovers to a safe state instead of blocking startup.
+     */
+    suspend fun getOrCreateHmacFallbackSecret(): ByteArray {
+        val existing = runCatching {
+            context.aamozaDataStore.data.first()[Keys.HMAC_FALLBACK_SECRET]
+        }.getOrNull()
+        if (existing != null) {
+            val decoded = runCatching { android.util.Base64.decode(existing, android.util.Base64.NO_WRAP) }
+                .getOrNull()
+            if (decoded != null && decoded.size == 32) return decoded
+        }
+        val fresh = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+        runCatching {
+            context.aamozaDataStore.edit { prefs ->
+                prefs[Keys.HMAC_FALLBACK_SECRET] =
+                    android.util.Base64.encodeToString(fresh, android.util.Base64.NO_WRAP)
+            }
+        }
+        return fresh
+    }
+
+    /**
+     * Blocking variant for non-suspend call sites (HmacKeyProvider). Only ever
+     * reached from background dispatchers and only when AndroidKeyStore failed.
+     */
+    fun getOrCreateHmacFallbackSecretBlocking(): ByteArray =
+        kotlinx.coroutines.runBlocking { getOrCreateHmacFallbackSecret() }
 }
