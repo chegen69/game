@@ -124,8 +124,10 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
                         adGatewayInfo = container.rewardedAdRepository.getGatewayInfo(),
                     )
                 }
-                container.soundEngine.startBackgroundMusic()
-                container.rewardedAdRepository.preloadAd()
+                // Optional startup services: content is already loaded and the UI state
+                // is final — their failure must never surface the load-error screen.
+                runCatching { container.soundEngine.startBackgroundMusic() }
+                runCatching { container.rewardedAdRepository.preloadAd() }
             } catch (err: TamperDetectedError) {
                 _uiState.update {
                     it.copy(
@@ -136,10 +138,14 @@ class GameViewModel(private val container: AppContainer) : ViewModel() {
             } catch (err: Throwable) {
                 // Level/asset load failure or unexpected storage error: keep the game
                 // recoverable instead of crashing — the player can retry bootstrap.
+                // Technical cause (class only, no sensitive detail) is appended so a
+                // player's screenshot is enough to diagnose a recurring failure.
+                val cause = err.cause?.javaClass?.simpleName ?: err.javaClass.simpleName
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        tamperMessage = "بارگذاری فایل‌های بازی ناموفق بود. لطفاً دوباره تلاش کنید؛ اگر مشکل ادامه داشت، نسخه بازی را از مایکت به‌روزرسانی کنید.",
+                        tamperMessage = "بارگذاری فایل‌های بازی ناموفق بود. لطفاً دوباره تلاش کنید؛ اگر مشکل ادامه داشت، نسخه بازی را از مایکت به‌روزرسانی کنید." +
+                            " (کد خطا: $cause)",
                     )
                 }
             }

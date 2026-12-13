@@ -1,6 +1,8 @@
 package ir.aamoza.wordgame.security
 
+import java.io.ByteArrayInputStream
 import java.util.Arrays
+import java.util.zip.GZIPInputStream
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -8,7 +10,12 @@ import javax.crypto.spec.SecretKeySpec
 /**
  * AES-256-GCM decryptor for protected game assets (levels, lexicon, meanings).
  *
- * File format: MAGIC("AAMZ1") | IV(12) | ciphertext||tag
+ * File format: MAGIC("AAMZ1") | IV(12) | AES-GCM(gzip(JSON))||tag
+ * - The MAGIC header is authenticated as GCM AAD: the encryptor
+ *   (scripts/encrypt_assets.py) seals the header bytes too, so decryption MUST
+ *   pass the identical AAD or the tag check fails. (A missing updateAAD here
+ *   once broke content loading on every device — regression-tested now.)
+ * - Payload is gzip-compressed JSON; decompressed after decryption.
  * - Fresh random IV per encryption (produced by scripts/encrypt_assets.py)
  * - GCM tag is verified during doFinal: any byte flipped in the bundle
  *   (corrupted or swapped file) fails decryption instead of yielding garbage.
@@ -52,7 +59,11 @@ object AssetCipher {
                 SecretKeySpec(key, "AES"),
                 GCMParameterSpec(GCM_TAG_BITS, iv),
             )
-            return cipher.doFinal(ciphertext)
+            // Encryptor authenticates the MAGIC header as AAD — pass identical bytes.
+            cipher.updateAAD(magic)
+            val sealed = cipher.doFinal(ciphertext)
+            // Payload is gzip(JSON): decompress before UTF-8 decoding upstream.
+            return GZIPInputStream(ByteArrayInputStream(sealed)).readBytes()
         } catch (err: Exception) {
             throw AssetIntegrityException("اعتبارسنجی فایل مراحل ناموفق بود.")
         } finally {

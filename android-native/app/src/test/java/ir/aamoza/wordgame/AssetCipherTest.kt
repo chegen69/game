@@ -4,6 +4,7 @@ import ir.aamoza.wordgame.security.AssetCipher
 import ir.aamoza.wordgame.security.AssetKeyParts
 import ir.aamoza.wordgame.security.SealedInt
 import ir.aamoza.wordgame.security.TamperDetectedError
+import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,11 +25,17 @@ class AssetCipherTest {
 
     private val magic = byteArrayOf(0x41, 0x41, 0x4D, 0x5A, 0x31) // "AAMZ1"
 
+    /** Mirrors scripts/encrypt_assets.py: gzip payload, MAGIC header authenticated as AAD. */
     private fun encryptForTest(plain: ByteArray, key: ByteArray, iv: ByteArray?): ByteArray {
         val actualIv = iv ?: ByteArray(12).also { SecureRandom().nextBytes(it) }
+        val gzipped = ByteArrayOutputStream().use { out ->
+            java.util.zip.GZIPOutputStream(out).use { it.write(plain) }
+            out.toByteArray()
+        }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, actualIv))
-        return magic + actualIv + cipher.doFinal(plain)
+        cipher.updateAAD(magic)
+        return magic + actualIv + cipher.doFinal(gzipped)
     }
 
     @Test
