@@ -14,8 +14,8 @@ android {
         applicationId = "ir.aamoza.wordgame"
         minSdk = 24
         targetSdk = 35
-        versionCode = 5
-        versionName = "2.3.0-native"
+        versionCode = 6
+        versionName = "1.0.0"
 
         buildConfigField("String", "TAPSELL_APP_KEY", "\"bhcnietoggiogcmdtfbinleflqjmfmaksmjqnpntkekmrqtkgejrtjbtlmkdtgtlamqikf\"")
         buildConfigField("String", "TAPSELL_REWARDED_ZONE_ID", "\"6b1bde4eda8c833898316d03\"")
